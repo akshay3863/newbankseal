@@ -55,6 +55,11 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
 
+  // Loaded from node_modules at runtime rather than bundled: `ws` carries optional
+  // native add-ons webpack cannot resolve. It backs the Neon WebSocket pool used for
+  // write transactions on runtimes without a global WebSocket (Node < 22).
+  serverExternalPackages: ['ws'],
+
   // Fail the production build on type or lint errors — never ship a broken contract.
   typescript: { ignoreBuildErrors: false },
   eslint: { ignoreDuringBuilds: false },
