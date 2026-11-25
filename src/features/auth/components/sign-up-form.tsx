@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { requestApi } from '@/lib/csrf-client';
 import { signUpSchema } from '@/lib/validation/auth';
 import { FormAlert } from './form-alert';
+import { FormCheckbox } from './form-checkbox';
 import { PasswordInput } from './password-input';
 import { PasswordStrength } from './password-strength';
 
@@ -131,17 +132,17 @@ export function SignUpForm() {
           {(props) => <PasswordInput {...props} name="confirmPassword" autoComplete="new-password" required />}
         </Field>
 
-        <Checkbox
+        <FormCheckbox
           name="acceptTerms"
           error={fieldErrors.acceptTerms?.[0]}
           label={
             <>
               I agree to the{' '}
-              <Link href="/legal/terms" className="font-medium text-brand-600 hover:underline">
+              <Link href="/terms" className="font-medium text-brand-600 hover:underline">
                 Terms
               </Link>{' '}
               and{' '}
-              <Link href="/legal/privacy" className="font-medium text-brand-600 hover:underline">
+              <Link href="/privacy" className="font-medium text-brand-600 hover:underline">
                 Privacy Policy
               </Link>
               .
@@ -149,7 +150,7 @@ export function SignUpForm() {
           }
         />
 
-        <Checkbox name="marketingOptIn" label="Email me new listings that match my interests." />
+        <FormCheckbox name="marketingOptIn" label="Email me new listings that match my interests." />
 
         <Button type="submit" size="lg" className="mt-1 w-full" disabled={pending}>
           {pending ? 'Creating account…' : 'Create account'}
@@ -163,36 +164,5 @@ export function SignUpForm() {
         </Link>
       </p>
     </>
-  );
-}
-
-function Checkbox({
-  name,
-  label,
-  error,
-}: {
-  name: string;
-  label: React.ReactNode;
-  error?: string;
-}) {
-  return (
-    <div>
-      {/* Padded rather than bare, so the tap area reaches the comfortable minimum
-          without the 16px box growing into something that reads as a button. */}
-      <label className="flex cursor-pointer items-start gap-2.5 rounded-btn py-1.5 transition-colors hover:bg-ink-50">
-        <input
-          type="checkbox"
-          name={name}
-          aria-invalid={Boolean(error)}
-          className="mt-0.5 size-4 shrink-0 rounded border-border-strong text-brand-600 focus-visible:ring-2 focus-visible:ring-brand-500/30"
-        />
-        <span className="text-xs leading-relaxed text-ink-600">{label}</span>
-      </label>
-      {error ? (
-        <p role="alert" className="mt-1 text-xs font-medium text-danger-500">
-          {error}
-        </p>
-      ) : null}
-    </div>
   );
 }

@@ -41,6 +41,7 @@ const ORIGIN = 'http://localhost:3000';
 
 const adminSession: SessionContext = {
   sessionId: 'sess-admin',
+  persistent: true,
   user: {
     id: 'user-admin',
     email: 'admin@example.com',
@@ -52,6 +53,7 @@ const adminSession: SessionContext = {
 };
 const buyerSession: SessionContext = {
   sessionId: 'sess-buyer',
+  persistent: true,
   user: { ...adminSession.user, id: 'user-buyer', role: 'buyer' },
 };
 

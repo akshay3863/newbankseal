@@ -73,6 +73,9 @@ export const signInSchema = z.object({
   // No length or complexity rules on sign-in. Enforcing the policy here would only
   // tell an attacker what it is, and verification fails on a bad password regardless.
   password: z.string().min(1, 'Enter your password').max(128),
+  // "Remember me". Off unless the box is ticked: a session that outlives the browser is
+  // the riskier choice on a shared or borrowed computer, so the visitor has to opt in.
+  rememberMe: z.boolean().optional().default(false),
   // Bounded and validated so it cannot become an open redirect: must be a site-relative
   // path, and anything protocol-relative or absolute is discarded rather than rejected.
   next: z

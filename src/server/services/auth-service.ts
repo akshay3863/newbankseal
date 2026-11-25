@@ -66,7 +66,9 @@ export async function registerUser(input: SignUpInput, context: RequestContext):
 
     if (!created) throw new AppError('INTERNAL');
 
-    await createSession(created.id, context);
+    // Sign-up has no "Remember me" box. Someone who has just made an account expects to
+    // stay signed in, which is what sign-up has always done.
+    await createSession(created.id, context, { persistent: true });
     await recordAudit({
       action: 'auth.register',
       actorUserId: created.id,
@@ -183,7 +185,7 @@ export async function authenticateUser(input: SignInInput, context: RequestConte
 
   // A fresh session is minted per sign-in, so a token an attacker planted in the
   // victim's browser beforehand is never the one that ends up authenticated.
-  await createSession(account.id, context);
+  await createSession(account.id, context, { persistent: input.rememberMe });
 
   await recordAudit({
     action: 'auth.login',
@@ -191,6 +193,8 @@ export async function authenticateUser(input: SignInInput, context: RequestConte
     actorRole: account.role,
     entityType: 'user',
     entityId: account.id,
+    // A 30-day session is worth seeing when reconstructing what a stolen device could do.
+    metadata: { persistent: input.rememberMe },
     context,
   });
 
@@ -202,12 +206,16 @@ export async function authenticateUser(input: SignInInput, context: RequestConte
  *
  * Revoking siblings is the point of the operation: if the password is being changed
  * because it leaked, a session the attacker already holds must not survive it.
+ *
+ * Pass the caller's `session.persistent` so the replacement keeps their "Remember me"
+ * choice. A browser session must not come back as a 30-day one.
  */
 export async function changePassword(
   userId: string,
   currentPassword: string,
   newPassword: string,
   context: RequestContext,
+  { persistent }: { persistent: boolean },
 ): Promise<void> {
   const [account] = await db
     .select({ id: users.id, passwordHash: users.passwordHash, role: users.role })
@@ -232,7 +240,7 @@ export async function changePassword(
     .where(eq(users.id, userId));
 
   await revokeAllSessions(userId);
-  await createSession(userId, context);
+  await createSession(userId, context, { persistent });
 
   await recordAudit({
     action: 'auth.password_changed',

@@ -11,6 +11,7 @@ import { requestApi } from '@/lib/csrf-client';
 import { siteConfig } from '@/lib/site-config';
 import { isSafeRedirectPath, signInSchema } from '@/lib/validation/auth';
 import { FormAlert } from './form-alert';
+import { FormCheckbox } from './form-checkbox';
 import { PasswordInput } from './password-input';
 
 /**
@@ -37,6 +38,7 @@ export function SignInForm({ next }: { next?: string }) {
     const parsed = signInSchema.safeParse({
       email: formData.get('email'),
       password: formData.get('password'),
+      rememberMe: formData.get('rememberMe') === 'on',
       next,
     });
 
@@ -121,6 +123,8 @@ export function SignInForm({ next }: { next?: string }) {
         >
           {(props) => <PasswordInput {...props} name="password" autoComplete="current-password" required />}
         </Field>
+
+        <FormCheckbox name="rememberMe" label="Remember me on this device" />
 
         <Button type="submit" size="lg" className="mt-2 w-full" disabled={pending}>
           {pending ? 'Signing in…' : 'Sign in'}
