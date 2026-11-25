@@ -224,7 +224,7 @@ UI wiring, SEO and Admin start against those.
 
 | Method | Path | Access | Owner |
 |---|---|---|---|
-| GET | `/`, `/explore`, `/listings/[slug]`, `/pricing` | public (detail: gated fields by permission) | UI wiring |
+| GET | `/`, `/explore`, `/listings/[slug]`, `/pricing`, `/help/faq` | public (detail: gated fields by permission) | UI wiring |
 | GET | `/sign-in`, `/sign-up` | public | Auth |
 | GET | `/dashboard` | session → becomes a redirect to `/account` | User |
 | GET | `/robots.txt` | public | SEO |

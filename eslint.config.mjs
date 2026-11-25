@@ -56,7 +56,7 @@ const eslintConfig = [
      * The public feature folders also match the block above, and a later block replaces
      * an earlier block's options for the same rule — so they restate the database rule.
      */
-    files: ['src/features/{home,explore,listing}/**/*.{ts,tsx}'],
+    files: ['src/features/{home,explore,listing,help}/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [NO_DATABASE_IN_UI, NO_ADMIN_ON_PUBLIC_SURFACES] }],
     },
@@ -65,7 +65,7 @@ const eslintConfig = [
   {
     files: [
       'src/app/page.tsx',
-      'src/app/{explore,listings,banks,cities}/**/*.{ts,tsx}',
+      'src/app/{explore,listings,banks,cities,help}/**/*.{ts,tsx}',
       'src/app/sitemap.ts',
       'src/app/api/{listings,banks,locations}/**/*.ts',
     ],

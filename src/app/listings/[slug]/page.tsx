@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ChevronRight } from 'lucide-react';
+import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Card } from '@/components/ui/card';
 import { Container } from '@/components/ui/container';
 import { ActionIcon, type ActionIconKey } from '@/components/ui/action-icon';
@@ -68,22 +68,13 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
   return (
     <Container className="py-block">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs">
-          <Link href="/" className="inline-flex h-control-sm items-center rounded-md bg-ink-100 px-3 font-medium text-ink-600 hover:bg-ink-200">
-            Home
-          </Link>
-          <ChevronRight aria-hidden="true" className="size-3.5 text-ink-400" />
-          <Link
-            href={`/explore?city=${encodeURIComponent(listing.citySlug)}`}
-            className="inline-flex h-control-sm items-center rounded-md bg-ink-100 px-3 font-medium text-ink-600 hover:bg-ink-200"
-          >
-            {listing.cityName}
-          </Link>
-          <ChevronRight aria-hidden="true" className="size-3.5 text-ink-400" />
-          <span aria-current="page" className="inline-flex h-control-sm items-center rounded-md bg-ink-100 px-3 font-medium text-ink-700">
-            Product Details
-          </span>
-        </nav>
+        <Breadcrumb
+          items={[
+            { label: 'Home', href: '/' },
+            { label: listing.cityName, href: `/explore?city=${encodeURIComponent(listing.citySlug)}` },
+            { label: 'Product Details' },
+          ]}
+        />
 
         <div className="flex items-center gap-2">
           <HeaderAction label="Share this listing" icon="share" text="Share" />
