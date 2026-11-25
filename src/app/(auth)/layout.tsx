@@ -5,7 +5,8 @@ import { siteConfig } from '@/lib/site-config';
 
 /**
  * Shell for the authentication routes: the form on one half, a full-bleed brand panel
- * on the other.
+ * on the other. The site header and footer are left out here (`SiteChrome`), so the
+ * split fills the whole viewport. The wordmark in each half is the way back home.
  *
  * The panel runs edge to edge and floor to ceiling — no page gutter, no radius, no
  * container. That is the whole effect, and it is why the split is a grid on the page
@@ -34,7 +35,7 @@ const STATS = [
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid lg:min-h-[calc(100dvh-var(--spacing-header))] lg:grid-cols-2">
+    <div className="grid min-h-dvh lg:grid-cols-2">
       <div className="relative isolate flex items-center justify-center overflow-hidden px-gutter py-section-lg">
         {/*
           A soft wash of brand colour behind the form. Without it this half is a flat
@@ -47,6 +48,11 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         />
 
         <div className="w-full max-w-sm">
+          {/* With no site header, this is the only brand mark and home link below `lg`. */}
+          <div className="mb-6 flex justify-center lg:hidden">
+            <Wordmark />
+          </div>
+
           {/* The panel's argument, compressed to a strip on the screens that lose it. */}
           <ul className="mb-block flex flex-wrap justify-center gap-x-4 gap-y-2 lg:hidden">
             {PROOF.map(({ icon: Icon, title }) => (
@@ -66,63 +72,74 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </div>
       </div>
 
-      <aside className="relative hidden overflow-hidden bg-ink-950 lg:block">
-        <Image
-          src="/images/luxury-architecture-exterior-design.webp"
-          alt=""
-          aria-hidden="true"
-          fill
-          sizes="(min-width: 1024px) 50vw, 0px"
-          className="object-cover"
-        />
-        {/* Deepens the frame so the copy keeps its contrast wherever the crop lands. */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-br from-brand-950/95 via-brand-900/80 to-ink-950/90"
-        />
+      {/*
+        Pinned to the viewport so only the form moves on a page taller than the screen,
+        as sign-up is. The page keeps its own scroll, so keyboard, scroll restoration
+        and the scrollbar stay native. `next/image` wants a `relative` parent for
+        `fill`, so the sticky box wraps one rather than being it.
+      */}
+      <aside className="hidden bg-ink-950 lg:sticky lg:top-0 lg:block lg:h-dvh lg:self-start">
+        <div className="relative h-full overflow-hidden">
+          <Image
+            src="/images/luxury-architecture-exterior-design.webp"
+            alt=""
+            aria-hidden="true"
+            fill
+            // With no site header above it, this photograph is the largest thing on a
+            // desktop's first screen, so it is fetched first rather than lazily.
+            priority
+            sizes="(min-width: 1024px) 50vw, 0px"
+            className="object-cover"
+          />
+          {/* Deepens the frame so the copy keeps its contrast wherever the crop lands. */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-br from-brand-950/95 via-brand-900/80 to-ink-950/90"
+          />
 
-        {/*
-          Narrative first, stats pinned to the floor with `mt-auto`. Spacing the three
-          blocks evenly instead left a 250px hole in the middle of the panel on the
-          taller sign-up page, where the form decides the height.
-        */}
-        <div className="relative flex h-full flex-col p-10 xl:p-14">
-          <div>
-            <Wordmark tone="inverse" />
-            <p className="mt-6 max-w-sm font-display text-h2 font-extrabold text-white xl:max-w-md">
-              The verified way to buy bank-auctioned assets in India.
-            </p>
-            <p className="mt-4 max-w-sm text-body leading-relaxed text-white/70">{siteConfig.tagline}</p>
+          {/*
+            Narrative first, stats pinned to the floor with `mt-auto`. Spacing the three
+            blocks evenly instead left a hole in the middle of the panel whenever it was
+            taller than its content.
+          */}
+          <div className="relative flex h-full flex-col p-10 xl:p-14">
+            <div>
+              <Wordmark tone="inverse" />
+              <p className="mt-6 max-w-sm font-display text-h2 font-extrabold text-white xl:max-w-md">
+                The verified way to buy bank-auctioned assets in India.
+              </p>
+              <p className="mt-4 max-w-sm text-body leading-relaxed text-white/70">{siteConfig.tagline}</p>
+            </div>
+
+            <ul className="mt-block space-y-5">
+              {PROOF.map(({ icon: Icon, title, body }) => (
+                <li key={title} className="flex gap-3.5">
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-btn bg-white/10 text-white ring-1 ring-white/15"
+                  >
+                    <Icon className="size-4" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-white">{title}</span>
+                    <span className="mt-0.5 block text-xs leading-relaxed text-white/60">{body}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            <dl className="mt-auto grid grid-cols-3 gap-4 border-t border-white/15 pt-6">
+              {STATS.map(([value, label]) => (
+                <div key={label}>
+                  <dt className="sr-only">{label}</dt>
+                  <dd>
+                    <span className="block font-display text-h4 font-extrabold text-white">{value}</span>
+                    <span className="mt-0.5 block text-2xs text-white/55">{label}</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </div>
-
-          <ul className="mt-block space-y-5">
-            {PROOF.map(({ icon: Icon, title, body }) => (
-              <li key={title} className="flex gap-3.5">
-                <span
-                  aria-hidden="true"
-                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-btn bg-white/10 text-white ring-1 ring-white/15"
-                >
-                  <Icon className="size-4" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-white">{title}</span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-white/60">{body}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-
-          <dl className="mt-auto grid grid-cols-3 gap-4 border-t border-white/15 pt-6">
-            {STATS.map(([value, label]) => (
-              <div key={label}>
-                <dt className="sr-only">{label}</dt>
-                <dd>
-                  <span className="block font-display text-h4 font-extrabold text-white">{value}</span>
-                  <span className="mt-0.5 block text-2xs text-white/55">{label}</span>
-                </dd>
-              </div>
-            ))}
-          </dl>
         </div>
       </aside>
     </div>

@@ -209,7 +209,8 @@ export function MobileNav({
                     Sign up
                   </Link>
                 </Button>
-                <Button asChild variant="outline" size="lg">
+                {/* Same hierarchy as the desktop bar: one button, one link. */}
+                <Button asChild variant="ghost" size="lg">
                   <Link href="/sign-in" onClick={() => setOpen(false)}>
                     Sign in
                   </Link>

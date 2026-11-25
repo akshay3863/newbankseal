@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
+import { SiteChrome } from '@/components/layout/site-chrome';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
 import { clientEnv } from '@/lib/env';
@@ -86,13 +87,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
 
-        <SiteHeader />
-
-        <main id="main">
-          {children}
-        </main>
-
-        <SiteFooter />
+        <SiteChrome header={<SiteHeader />} footer={<SiteFooter />}>
+          <main id="main">
+            {children}
+          </main>
+        </SiteChrome>
       </body>
     </html>
   );

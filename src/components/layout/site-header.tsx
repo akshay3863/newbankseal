@@ -35,12 +35,16 @@ export async function SiteHeader() {
           {session ? (
             <UserMenu name={session.user.fullName} email={session.user.email} role={session.user.role} />
           ) : (
-            <div className="hidden items-center gap-3 sm:flex">
+            // One call to action, not two competing ones: Sign up is the button, Sign in
+            // reads as a link. Returning users know where to look; new ones see one
+            // obvious next step. The primary sits last so it anchors the bar's right edge.
+            // Ghost rather than a bare <Link> keeps the control-height tap target.
+            <div className="hidden items-center gap-1 sm:flex">
+              <Button asChild variant="ghost">
+                <Link href="/sign-in">Sign in</Link>
+              </Button>
               <Button asChild variant="primary">
                 <Link href="/sign-up">Sign up</Link>
-              </Button>
-              <Button asChild variant="soft">
-                <Link href="/sign-in">Sign in</Link>
               </Button>
             </div>
           )}

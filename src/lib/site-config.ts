@@ -10,12 +10,18 @@ export const siteConfig = {
   description:
     'Browse verified bank-seized and SARFAESI auction properties, vehicles and assets across India. Reserve prices, EMD details and auction dates, updated daily.',
 
+  /**
+   * Routes that draw their own full-screen shell and render without the site header
+   * and footer (see `SiteChrome`). Matched as a prefix, so `/sign-in/x` is covered too.
+   * Every page in `src/app/(auth)` must be listed: its layout fills the whole viewport
+   * and would sit under a header it no longer leaves room for. A test holds that.
+   */
+  chromelessPaths: ['/sign-in', '/sign-up'],
+
   primaryNav: [
     { label: 'Explore', href: '/explore' },
     { label: 'Auctions', href: '/auctions' },
     { label: 'Banks', href: '/banks' },
-    { label: 'Pricing', href: '/pricing' },
-    { label: 'For Sellers', href: '/sellers' },
     { label: 'Help', href: '/help' },
   ],
 
@@ -31,8 +37,8 @@ export const siteConfig = {
       { label: 'Jobs', href: '/careers' },
     ],
     Links: [
-      { label: 'Privacy Policy', href: '/legal/privacy' },
-      { label: 'Terms & Conditions', href: '/legal/terms' },
+      { label: 'Privacy Policy', href: '/privacy' },
+      { label: 'Terms & Conditions', href: '/terms' },
       { label: 'Contact Us', href: '/contact' },
       { label: 'Sitemap', href: '/sitemap.xml' },
     ],

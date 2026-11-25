@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { siteConfig } from '@/lib/site-config';
 
 /**
  * Architecture guards for the CLAUDE.md non-negotiables that a type checker cannot see.
@@ -74,5 +75,20 @@ describe('server modules', () => {
       .filter((path) => !EDGE_SHARED.has(path))
       .filter((path) => !source(path).split('\n').slice(0, 5).some((line) => line.trim() === "import 'server-only';"));
     expect(unmarked).toEqual([]);
+  });
+});
+
+describe('auth pages', () => {
+  it('all render without the site header and footer', () => {
+    // The (auth) layout fills the viewport. A page missing from the list would render
+    // it under the sticky header and push the form below the fold.
+    const routes = filesUnder('app/(auth)', (path) => path.endsWith('/page.tsx')).map((path) =>
+      path.replace(/^app/, '').replace(/\/\([^/]+\)/g, '').replace(/\/page\.tsx$/, ''),
+    );
+    const isChromeless = (route: string) =>
+      siteConfig.chromelessPaths.some((path) => route === path || route.startsWith(`${path}/`));
+
+    expect(routes.length).toBeGreaterThan(0);
+    expect(routes.filter((route) => !isChromeless(route))).toEqual([]);
   });
 });
