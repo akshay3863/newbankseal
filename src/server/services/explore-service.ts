@@ -30,21 +30,7 @@ export interface ExplorePageData {
  * the only one that touches volume, and it is bounded by page size.
  */
 export async function getExplorePageData(query: ExploreQuery): Promise<ExplorePageData> {
-  // Before the database exists, render the design from seed data — same rule as the
-  // homepage: development and the build only, never a serving production process.
-  if (!process.env.DATABASE_URL) {
-    const isBuildPhase = process.env.NEXT_PHASE === 'phase-production-build';
-
-    if (process.env.NODE_ENV === 'production' && !isBuildPhase) {
-      logger.error('explore.database_not_configured');
-      throw new Error('DATABASE_URL is not configured.');
-    }
-
-    logger.warn('explore.using_fallback_content', {
-      reason: 'DATABASE_URL is unset — run `npm run db:push && npm run db:seed` to use real data.',
-    });
-    return buildExploreFallback(query);
-  }
+  if (shouldUseSeedFallback()) return buildExploreFallback(query);
 
   const [results, banks, categories] = await Promise.all([
     searchListings(query),
@@ -62,4 +48,33 @@ export async function getExplorePageData(query: ExploreQuery): Promise<ExplorePa
     categories,
     cityName: localities[0]?.cityName ?? results.items[0]?.locationLabel.split(', ')[1] ?? null,
   };
+}
+
+/**
+ * One page of public search results — `GET /api/listings` (ADR D13: the API wraps the
+ * same repository call the browse page makes, so the two cannot return different lots).
+ */
+export async function searchPublicListings(query: ExploreQuery): Promise<ListingSearchResult> {
+  if (shouldUseSeedFallback()) return buildExploreFallback(query).results;
+  return searchListings(query);
+}
+
+/**
+ * Before the database exists, render from seed data — same rule as the homepage:
+ * development and the build only. A serving production process without a database
+ * fails loudly rather than showing placeholder lots.
+ */
+function shouldUseSeedFallback(): boolean {
+  if (process.env.DATABASE_URL) return false;
+
+  const isBuildPhase = process.env.NEXT_PHASE === 'phase-production-build';
+  if (process.env.NODE_ENV === 'production' && !isBuildPhase) {
+    logger.error('explore.database_not_configured');
+    throw new Error('DATABASE_URL is not configured.');
+  }
+
+  logger.warn('explore.using_fallback_content', {
+    reason: 'DATABASE_URL is unset — run `npm run db:migrate && npm run db:seed` to use real data.',
+  });
+  return true;
 }

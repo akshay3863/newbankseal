@@ -1,9 +1,10 @@
 import 'server-only';
 
-import { asc, desc, sql } from 'drizzle-orm';
+import { asc, desc, eq, sql } from 'drizzle-orm';
 import { db } from '@/db/client';
-import { banks, categories, cities } from '@/db/schema';
-import type { BankFacet, CategoryFacet, CityFacet, StateFacet } from '@/domain/listing';
+import { banks, categories, cities, listings } from '@/db/schema';
+import { stateSlug, type BankFacet, type CategoryFacet, type CityFacet, type LocationIndex, type StateFacet } from '@/domain/listing';
+import { publicScope } from './listing-repository';
 
 /**
  * Reference-data reads. These power the filter chips and are the same for every
@@ -95,4 +96,33 @@ export async function findCategories(): Promise<CategoryFacet[]> {
 function clamp(value: number, fallback: number, max: number): number {
   if (!Number.isFinite(value)) return fallback;
   return Math.min(Math.max(Math.trunc(value), 1), max);
+}
+
+/**
+ * States and cities with public inventory, for the location filters (`GET /api/locations`).
+ *
+ * Counted live from `listings` under `publicScope()`, not read from the denormalised
+ * `cities.listing_count`: that counter is refreshed only by the seed today, and a filter
+ * offering a city that has nothing public — or hiding one that does — is worse than a
+ * grouped count over a small table.
+ */
+export async function findLocationIndex(): Promise<LocationIndex> {
+  const count = sql<number>`count(*)::int`;
+  const rows = await db
+    .select({ slug: cities.slug, name: cities.name, state: cities.state, listingCount: count })
+    .from(listings)
+    .innerJoin(cities, eq(cities.id, listings.cityId))
+    .where(publicScope())
+    .groupBy(cities.slug, cities.name, cities.state)
+    .orderBy(asc(cities.state), asc(cities.name));
+
+  const states = new Map<string, LocationIndex['states'][number]>();
+  for (const row of rows) {
+    const slug = stateSlug(row.state);
+    const entry = states.get(slug) ?? { slug, name: row.state, listingCount: 0 };
+    entry.listingCount += row.listingCount;
+    states.set(slug, entry);
+  }
+
+  return { states: [...states.values()], cities: rows };
 }

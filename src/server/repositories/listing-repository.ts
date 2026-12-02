@@ -12,8 +12,9 @@ import {
   listingNearbyPlaces,
   listings,
   listingSlugRedirects,
+  watchlistItems,
 } from '@/db/schema';
-import { MAX_PAGE, MAX_PER_PAGE } from '@/domain/api';
+import { MAX_PAGE, MAX_PER_PAGE, type PaginatedResult } from '@/domain/api';
 import { deriveAuctionStatus, selectDisplayAuction, type AuctionEvent, type AuctionStatus } from '@/domain/auction';
 import type {
   ArticleCard,
@@ -26,6 +27,7 @@ import type {
   NearbyPlace,
   PossessionType,
   SaleType,
+  SavedListingCard,
 } from '@/domain/listing';
 import { AREA_UNIT_LABEL } from '@/domain/listing';
 import { displayAuction, displayAuctionColumn, displayAuctionJoin } from './auction-sql';
@@ -381,6 +383,62 @@ function escapeLike(value: string): string {
 function clampPage(page: number | undefined): number {
   if (!page || !Number.isFinite(page)) return 1;
   return Math.min(Math.max(Math.trunc(page), 1), MAX_PAGE);
+}
+
+/**
+ * One page of a user's saved listings, most recently saved first (05).
+ *
+ * Scoped twice: to the caller's own rows, and to `publicScope()` — a listing unpublished
+ * after it was saved drops out instead of leaking a draft through a bookmark. Every
+ * auction status is shown, unlike browse: someone following a lot wants to see it end.
+ */
+export async function findSavedListingCards(
+  userId: string,
+  paging: { page: number; perPage: number },
+  now = new Date(),
+): Promise<PaginatedResult<SavedListingCard>> {
+  const page = clampPage(paging.page);
+  const perPage = Math.min(Math.max(Math.trunc(paging.perPage), 1), MAX_PER_PAGE);
+  const where = and(publicScope(), eq(watchlistItems.userId, userId)) as SQL;
+
+  const [rows, totalRows] = await Promise.all([
+    db
+      .select({ ...cardColumns, savedAt: watchlistItems.createdAt })
+      .from(watchlistItems)
+      .innerJoin(listings, eq(listings.id, watchlistItems.listingId))
+      .innerJoin(cities, eq(cities.id, listings.cityId))
+      .innerJoin(banks, eq(banks.id, listings.bankId))
+      .innerJoin(displayAuctionJoin(now), sql`true`)
+      .where(where)
+      .orderBy(desc(watchlistItems.createdAt), asc(listings.id))
+      .limit(perPage)
+      .offset((page - 1) * perPage),
+    db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(watchlistItems)
+      .innerJoin(listings, eq(listings.id, watchlistItems.listingId))
+      .innerJoin(displayAuctionJoin(now), sql`true`)
+      .where(where),
+  ]);
+
+  const total = totalRows[0]?.total ?? 0;
+  return {
+    items: rows.map(({ savedAt, ...row }) => ({ ...toCard(row as CardRow), savedAt: savedAt.toISOString() })),
+    total,
+    page,
+    perPage,
+    totalPages: Math.max(1, Math.ceil(total / perPage)),
+  };
+}
+
+/** Whether a listing id is publicly listed — the check before anyone may save it. */
+export async function isPublicListingId(listingId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: listings.id })
+    .from(listings)
+    .where(and(publicScope(), eq(listings.id, listingId)))
+    .limit(1);
+  return Boolean(row);
 }
 
 /** The internal id of a public listing, for saving it. Null when not publicly listed. */

@@ -125,3 +125,16 @@ export async function getListingDetail(
     canViewProtected,
   };
 }
+
+/**
+ * The public detail record alone — `GET /api/listings/[slug]`. Same gated repository read
+ * as the page, with the same entitlement rule, so the API can never reveal a field the
+ * page would have withheld.
+ */
+export async function getPublicListing(slug: string, session: SessionContext | null): Promise<ListingDetail | null> {
+  const canViewProtected = session ? hasPermission(session.user.role, 'listing:view_protected') : false;
+  if (!process.env.DATABASE_URL) {
+    return (await getListingDetail(slug, session))?.listing ?? null;
+  }
+  return findListingBySlug(slug, { canViewProtected });
+}

@@ -52,6 +52,17 @@ export interface ListingCard {
   auctionStatus: AuctionStatus | null;
 }
 
+/**
+ * A listing the signed-in user saved (`watchlist_items`, ADR D2). Only publicly listed
+ * listings appear: if one is unpublished after being saved it drops out of the list
+ * rather than leaking a draft through someone's bookmarks. Ended auctions stay, so the
+ * user can see how a lot they were following turned out.
+ */
+export interface SavedListingCard extends ListingCard {
+  /** ISO-8601 UTC. */
+  savedAt: string;
+}
+
 /** One page of search results plus what the UI needs to render pagination. */
 export type ListingSearchResult = PaginatedResult<ListingCard>;
 
@@ -111,6 +122,26 @@ export interface CityFacet {
 export interface StateFacet {
   name: string;
   listingCount: number;
+}
+
+/**
+ * `GET /api/locations`: the reference data behind the state and city filters. Only
+ * places with public inventory are listed, so no filter option leads to an empty page.
+ */
+export interface LocationIndex {
+  states: Array<StateFacet & { slug: string }>;
+  cities: CityFacet[];
+}
+
+/**
+ * `Tamil Nadu` → `tamil-nadu`. The `state` filter's value. Must match `stateSlug` in the
+ * listing repository's SQL; the catalog repository test holds the two together.
+ */
+export function stateSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 }
 
 export interface BankFacet {
