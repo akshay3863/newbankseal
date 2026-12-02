@@ -1,6 +1,6 @@
 # 01A — Foundation decisions (ADR-0001)
 
-**Status:** proposed, awaiting tech-lead approval · **Branch:** `feat/bsp-foundation` from `224ad9d` · **Date:** 2026-11-23
+**Status:** accepted — merged to `main` at `3dc21b0` on 2026-12-03 · **Branch:** `feat/bsp-foundation` from `224ad9d` · **Date:** 2026-11-23
 
 Read this before starting any workstream. It records how `01-FOUNDATION-CONTRACTS.md` was applied to
 this repository. Where it disagrees with 02–09 on a **name or contract**, this file wins; for **scope**,
