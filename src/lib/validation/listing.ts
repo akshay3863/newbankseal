@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_PAGE, MAX_PER_PAGE } from '@/domain/api';
 
 /**
  * Input contracts for public listing surfaces.
@@ -17,37 +18,60 @@ export const listingSlugSchema = z
   .max(200)
   .regex(/^[a-z0-9][a-z0-9-]*$/, 'Invalid listing');
 
+const catalogSlug = (label: string) =>
+  z
+    .string()
+    .trim()
+    .max(80)
+    .regex(/^[a-z0-9-]*$/, `Invalid ${label}`)
+    .optional();
+
 /**
- * Query contract for the public browse surface — the subset of `ListingFilters`
- * (`@/domain/listing`) the page supports today.
+ * Whole rupees from a query string. Bounded well inside `Number.MAX_SAFE_INTEGER` once
+ * converted to paise (₹10,000 crore), and integer-only so no float reaches the bigint
+ * comparison in SQL.
  */
-export const exploreQuerySchema = z.object({
-  q: z.string().trim().max(120).optional(),
-  city: z
-    .string()
-    .trim()
-    .max(80)
-    .regex(/^[a-z0-9-]*$/, 'Invalid city')
-    .optional(),
-  category: z
-    .string()
-    .trim()
-    .max(80)
-    .regex(/^[a-z0-9-]*$/, 'Invalid category')
-    .optional(),
-  bank: z
-    .string()
-    .trim()
-    .max(80)
-    .regex(/^[a-z0-9-]*$/, 'Invalid bank')
-    .optional(),
-  possession: z.enum(['physical', 'symbolic', 'constructive']).optional(),
-  /** Marketing shortcuts surfaced as filter pills. */
-  tag: z.enum(['popular', 'car-auction']).optional(),
-  sort: z.enum(['newest', 'featured', 'price_asc', 'price_desc']).default('newest'),
-  // Page is capped so a crafted `?page=999999` cannot force a huge OFFSET scan.
-  page: z.coerce.number().int().min(1).max(500).default(1),
-});
+const rupeeBound = z.coerce.number().int('Enter a whole number of rupees').min(0).max(100_000_000_000).optional();
+
+/**
+ * Query contract for public listing search — 01's `PropertyFilters`, as
+ * `ListingFilters` (`@/domain/listing`). Used by `/explore` and `GET /api/listings`.
+ *
+ * Every field narrows within `publicScope()`; no value of this schema can widen what a
+ * visitor sees. `auctionStatus` offers UPCOMING, LIVE and ENDED only — CANCELLED is not a
+ * public filter — and when absent, browse shows lots a buyer can still act on (ADR D7).
+ */
+export const exploreQuerySchema = z
+  .object({
+    q: z.string().trim().max(120).optional(),
+    city: catalogSlug('city'),
+    /** State as a slug of its name, e.g. `maharashtra`, `tamil-nadu`. */
+    state: catalogSlug('state'),
+    category: catalogSlug('category'),
+    bank: catalogSlug('bank'),
+    possession: z.enum(['physical', 'symbolic', 'constructive']).optional(),
+    minReserveInr: rupeeBound,
+    maxReserveInr: rupeeBound,
+    auctionStatus: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .pipe(z.enum(['UPCOMING', 'LIVE', 'ENDED']))
+      .optional(),
+    /** Marketing shortcuts surfaced as filter pills. */
+    tag: z.enum(['popular', 'car-auction']).optional(),
+    sort: z.enum(['newest', 'featured', 'price_asc', 'price_desc']).default('newest'),
+    // Page is capped so a crafted `?page=999999` cannot force a huge OFFSET scan.
+    page: z.coerce.number().int().min(1).max(MAX_PAGE).default(1),
+    perPage: z.coerce.number().int().min(1).max(MAX_PER_PAGE).default(12),
+  })
+  .refine(
+    (filters) =>
+      filters.minReserveInr === undefined ||
+      filters.maxReserveInr === undefined ||
+      filters.minReserveInr <= filters.maxReserveInr,
+    { message: 'Minimum reserve must not exceed the maximum', path: ['maxReserveInr'] },
+  );
 
 export type ExploreQuery = z.infer<typeof exploreQuerySchema>;
 

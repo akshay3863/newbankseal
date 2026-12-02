@@ -2,7 +2,7 @@ import 'server-only';
 
 import { SEED_BANKS, SEED_CITIES, buildSeedListings } from '@/db/seed-data';
 import type { ListingDetail, NearbyCategory, NearbyPlace } from '@/domain/listing';
-import { SEED_LISTING_CARDS } from './seed-projection';
+import { SEED_LISTING_CARDS, toSeedAuctionEvent } from './seed-projection';
 import { scoreListing, type ListingDetailData } from './listing-detail-service';
 
 /**
@@ -56,6 +56,8 @@ export function buildListingDetailFallback(slug: string, canViewProtected: boole
       ? Math.floor(((previous - seed.reservePriceInr) / previous) * 100)
       : null;
 
+  const auction = toSeedAuctionEvent(seed);
+
   const gallery = [seed.imageUrl, ...SEED_LISTING_CARDS.slice(0, 5).map((card) => card.imageUrl)]
     .filter((url): url is string => Boolean(url))
     .slice(0, 6)
@@ -85,9 +87,11 @@ export function buildListingDetailFallback(slug: string, canViewProtected: boole
     reservePriceInr: seed.reservePriceInr,
     emdAmountInr: seed.emdAmountInr,
     bidIncrementInr: 10000,
-    emdDueAt: seed.auctionStartsAt,
-    auctionStartsAt: seed.auctionStartsAt,
-    auctionEndsAt: seed.auctionStartsAt,
+    emdDueAt: auction.emdDeadlineAt,
+    auctionStartsAt: auction.startsAt,
+    // Null rather than equal to the start: a zero-length window would fail the database
+    // check. With no end, the auction runs to the end of that IST day.
+    auctionEndsAt: auction.endsAt,
     images: gallery,
     // Pune's centroid, which is the precision the real column is meant to hold.
     latitude: 18.5204,
@@ -96,6 +100,8 @@ export function buildListingDetailFallback(slug: string, canViewProtected: boole
     isReauction: seed.isReauction,
     previousReservePriceInr: previous,
     priceDropPercent: drop,
+    auction,
+    auctionHistory: [auction],
     borrowerName: canViewProtected ? { locked: false, value: 'Sample Borrower' } : { locked: true },
     fullAddress: canViewProtected
       ? { locked: false, value: [seed.locality, city?.name, city?.state].filter(Boolean).join(', ') }

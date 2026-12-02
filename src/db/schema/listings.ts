@@ -30,9 +30,14 @@ import { users } from './users';
  * A single asset put up for auction.
  *
  * Monetary columns are `bigint` paise, never floats — rounding drift on a reserve
- * price is a financial defect. Public read paths must filter on `status = 'published'`
- * or `'auction_live'`; `publicListings` in the repository layer enforces this so an
- * IDOR on a draft id cannot leak an unreviewed listing.
+ * price is a financial defect. Public read paths must filter on `status = 'published'`;
+ * `publicScope()` in the repository layer enforces this so an IDOR on a draft id cannot
+ * leak an unreviewed listing.
+ *
+ * The auction itself lives in `auctions` (ADR D8): one listing, many events. The inline
+ * auction columns below are the pre-0004 single-auction model. Migration 0004 copied
+ * each listing's values into an `auctions` row and made them nullable; nothing reads
+ * them any more, and a later migration drops them once production data is verified.
  */
 export const listings = pgTable(
   'listings',
@@ -88,28 +93,29 @@ export const listings = pgTable(
      */
     borrowerName: varchar('borrower_name', { length: 160 }),
 
-    /** Minimum increment between bids, in paise. */
+    /** @deprecated Moved to `auctions.bid_increment_paise` in 0004. */
     bidIncrementPaise: bigint('bid_increment_paise', { mode: 'bigint' }),
-    /** Reserve price in paise. */
-    reservePricePaise: bigint('reserve_price_paise', { mode: 'bigint' }).notNull(),
-    /** Earnest money deposit in paise. */
-    emdAmountPaise: bigint('emd_amount_paise', { mode: 'bigint' }).notNull(),
+    /** @deprecated Moved to `auctions.reserve_price_paise` in 0004. */
+    reservePricePaise: bigint('reserve_price_paise', { mode: 'bigint' }),
+    /** @deprecated Moved to `auctions.emd_amount_paise` in 0004. */
+    emdAmountPaise: bigint('emd_amount_paise', { mode: 'bigint' }),
 
+    /** @deprecated Moved to `auctions.emd_deadline_at` in 0004. */
     emdDueAt: timestamp('emd_due_at', { withTimezone: true }),
+    /** @deprecated Moved to `auctions.starts_at` in 0004. */
     auctionStartsAt: timestamp('auction_starts_at', { withTimezone: true }),
+    /** @deprecated Moved to `auctions.ends_at` in 0004. */
     auctionEndsAt: timestamp('auction_ends_at', { withTimezone: true }),
 
     possessionType: possessionTypeEnum('possession_type').notNull().default('physical'),
 
-    /**
-     * Set when a lot failed to sell and is being re-offered. Buyers treat a re-auction
-     * differently, so it is stored rather than inferred from dates.
-     */
+    /** @deprecated Moved to `auctions.is_reauction` in 0004. */
     isReauction: boolean('is_reauction').notNull().default(false),
     /**
-     * The reserve price before the most recent revision, in paise. Present only when the
-     * bank has actually revised it down — the "x% drop" badge is computed from this and
-     * must never be fabricated from an unrelated figure.
+     * The reserve before a revision that happened *before* this site recorded auction
+     * history, in paise. Kept because 0004 could not turn it into an `auctions` row
+     * without inventing that earlier notice's dates. The price-drop badge prefers the
+     * previous recorded event and falls back to this; it is never fabricated.
      */
     previousReservePricePaise: bigint('previous_reserve_price_paise', { mode: 'bigint' }),
 
@@ -132,9 +138,9 @@ export const listings = pgTable(
     index('listings_category_status_idx').on(table.categoryId, table.status),
     index('listings_featured_idx').on(table.isFeatured, table.publishedAt.desc()),
     index('listings_status_possession_idx').on(table.status, table.possessionType),
-    index('listings_auction_starts_idx').on(table.auctionStartsAt),
-    check('listings_reserve_price_positive', sql`${table.reservePricePaise} > 0`),
-    check('listings_emd_non_negative', sql`${table.emdAmountPaise} >= 0`),
+    index('listings_status_asset_type_idx').on(table.status, table.assetType),
+    check('listings_reserve_price_positive', sql`${table.reservePricePaise} is null or ${table.reservePricePaise} > 0`),
+    check('listings_emd_non_negative', sql`${table.emdAmountPaise} is null or ${table.emdAmountPaise} >= 0`),
     check(
       'listings_previous_price_higher',
       sql`${table.previousReservePricePaise} is null or ${table.previousReservePricePaise} > ${table.reservePricePaise}`,
@@ -162,14 +168,44 @@ export const listingImages = pgTable(
     listingId: uuid('listing_id')
       .notNull()
       .references(() => listings.id, { onDelete: 'cascade' }),
+    /** Secure delivery URL. */
     url: varchar('url', { length: 500 }).notNull(),
+    /**
+     * Cloudinary public id — the handle for transformations and for deleting the asset
+     * when the image or its listing goes (ADR D15). Null only for images that predate
+     * Cloudinary, such as seed photographs served from a stock host.
+     */
+    cloudinaryPublicId: varchar('cloudinary_public_id', { length: 255 }),
+    width: integer('width'),
+    height: integer('height'),
     alt: varchar('alt', { length: 200 }),
     position: smallint('position').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index('listing_images_listing_position_idx').on(table.listingId, table.position)],
+  (table) => [
+    index('listing_images_listing_position_idx').on(table.listingId, table.position),
+    // One asset belongs to one listing; attaching it twice would make deletion ambiguous.
+    uniqueIndex('listing_images_cloudinary_public_id_key').on(table.cloudinaryPublicId),
+  ],
 );
 
 export type ListingImage = typeof listingImages.$inferSelect;
+
+/**
+ * Old public slugs that must keep resolving (ADR D4, 07).
+ *
+ * A slug is frozen at first publish; if an admin later has to change it, the old one is
+ * recorded here and answers with a 301 to the current URL, so shared links and search
+ * results don't break. An old slug can never be reused by another listing — the unique
+ * key and the check against `listings.slug` in the write service both enforce that.
+ */
+export const listingSlugRedirects = pgTable('listing_slug_redirects', {
+  oldSlug: varchar('old_slug', { length: 200 }).primaryKey(),
+  listingId: uuid('listing_id')
+    .notNull()
+    .references(() => listings.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
 
 /** A user's saved listings. Composite unique key makes saving idempotent. */
 export const watchlistItems = pgTable(

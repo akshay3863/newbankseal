@@ -18,15 +18,16 @@ export const assetTypeEnum = pgEnum('asset_type', [
   'land',
 ]);
 
-export const listingStatusEnum = pgEnum('listing_status', [
-  'draft',
-  'pending_review',
-  'published',
-  'auction_live',
-  'sold',
-  'withdrawn',
-  'expired',
-]);
+/**
+ * Editorial lifecycle (ADR D7, `src/domain/listing-status.ts`). Stored lower-case like
+ * every other enum; the repository maps it to the contract's upper-case names.
+ *
+ * Migration 0004 collapsed the earlier seven values into these four. `auction_live` and
+ * `expired` described the *auction*, which is now derived from `auctions` rows at read
+ * time, so they became `published`; `pending_review` became `draft`, `sold` became
+ * `closed` and `withdrawn` became `cancelled`.
+ */
+export const listingStatusEnum = pgEnum('listing_status', ['draft', 'published', 'closed', 'cancelled']);
 
 export const saleTypeEnum = pgEnum('sale_type', ['sarfaesi', 'liquidation', 'drt', 'private_treaty']);
 
@@ -50,3 +51,19 @@ export const nearbyCategoryEnum = pgEnum('nearby_category', [
   'restaurant',
   'banking',
 ]);
+
+/** How often a saved search may send a digest (05, 06). */
+export const alertFrequencyEnum = pgEnum('alert_frequency', ['daily', 'weekly']);
+
+/**
+ * Lifecycle of one outbound email (06). `suppressed` is terminal: the address bounced or
+ * complained, and the row records that a send was skipped rather than silently dropped.
+ */
+export const notificationDeliveryStatusEnum = pgEnum('notification_delivery_status', [
+  'pending',
+  'sent',
+  'failed',
+  'suppressed',
+]);
+
+export const emailSuppressionReasonEnum = pgEnum('email_suppression_reason', ['bounce', 'complaint', 'manual']);

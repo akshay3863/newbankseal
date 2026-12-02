@@ -11,7 +11,7 @@
  */
 
 import type { PaginatedResult } from './api';
-import type { AuctionStatus } from './auction';
+import type { AuctionEvent, AuctionStatus } from './auction';
 
 export type AssetType = 'residential' | 'commercial' | 'industrial' | 'vehicle' | 'machinery' | 'gold' | 'land';
 
@@ -44,6 +44,12 @@ export interface ListingCard {
   /** Number of photographs on the lot, so the card can advertise a gallery. */
   photoCount: number;
   bankLogoUrl: string | null;
+  /**
+   * State of the listing's display auction (`selectDisplayAuction`), derived from its
+   * schedule at read time. The money and date fields above describe that same event.
+   * Null only in development fallback data that predates auction events.
+   */
+  auctionStatus: AuctionStatus | null;
 }
 
 /** One page of search results plus what the UI needs to render pagination. */
@@ -228,6 +234,18 @@ export interface ListingDetail {
   latitude: number | null;
   longitude: number | null;
   nearbyPlaces: NearbyPlace[];
+
+  /**
+   * The event the page leads with (`selectDisplayAuction`): the live one, else the next
+   * upcoming one, else the most recent. The flat money and date fields above mirror it,
+   * so existing components keep working; new UI should read this instead.
+   */
+  auction: AuctionEvent | null;
+  /**
+   * Every event on the listing, newest first, including cancelled ones — a buyer weighing
+   * a re-auction wants to see how the reserve moved. Never rewritten (ADR D8).
+   */
+  auctionHistory: AuctionEvent[];
 
   /** Gated behind entitlement — see `GatedField`. */
   borrowerName: GatedField;

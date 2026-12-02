@@ -1,47 +1,60 @@
 import 'server-only';
 
-import { and, asc, desc, eq, ilike, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db/client';
 import {
   articles,
+  auctions,
   banks,
   categories,
   cities,
   listingImages,
   listingNearbyPlaces,
   listings,
+  listingSlugRedirects,
 } from '@/db/schema';
+import { MAX_PAGE, MAX_PER_PAGE } from '@/domain/api';
+import { deriveAuctionStatus, selectDisplayAuction, type AuctionEvent, type AuctionStatus } from '@/domain/auction';
 import type {
   ArticleCard,
   AssetType,
   ListingCard,
   ListingDetail,
-  NearbyPlace,
+  ListingFilters,
   ListingSearchResult,
   LocalityFacet,
+  NearbyPlace,
   PossessionType,
   SaleType,
 } from '@/domain/listing';
 import { AREA_UNIT_LABEL } from '@/domain/listing';
+import { displayAuction, displayAuctionColumn, displayAuctionJoin } from './auction-sql';
 
 /**
  * Read access to listings.
  *
  * `publicScope()` is the single source of truth for "what an anonymous visitor may
- * see". Every public query composes it, so a listing that is a draft, withdrawn or
- * soft-deleted cannot be reached by guessing an id or a slug — the IDOR surface is
+ * see". Every public query composes it, so a listing that is a draft, closed, cancelled
+ * or soft-deleted cannot be reached by guessing an id or a slug — the IDOR surface is
  * closed at the query, not at the template.
+ *
+ * Money, dates and auction state on every card come from the listing's *display
+ * auction* (`auction-sql.ts`), the same event `selectDisplayAuction` picks for the
+ * detail page, so a card and the page it links to never disagree.
  *
  * All values are bound by Drizzle as query parameters; no SQL is assembled from strings.
  */
-function publicScope(): SQL {
-  const scope = and(
-    isNull(listings.deletedAt),
-    sql`${listings.status} in ('published', 'auction_live')`,
-  );
-  // `and()` with non-empty arguments always returns an SQL node.
-  return scope as SQL;
+
+/** Must agree with `isPubliclyListed` in `@/domain/listing-status`. */
+export function publicScope(): SQL {
+  return and(isNull(listings.deletedAt), eq(listings.status, 'published')) as SQL;
 }
+
+/**
+ * What browse surfaces show when the visitor has not picked an auction status: lots a
+ * buyer can still act on (ADR D7). An ended listing stays reachable by its URL.
+ */
+const ACTIONABLE: readonly AuctionStatus[] = ['UPCOMING', 'LIVE'];
 
 /** Columns a public consumer is allowed to receive. Ownership columns are absent. */
 const cardColumns = {
@@ -51,18 +64,19 @@ const cardColumns = {
   locality: listings.locality,
   assetType: listings.assetType,
   saleType: listings.saleType,
-  reservePricePaise: listings.reservePricePaise,
-  emdAmountPaise: listings.emdAmountPaise,
   areaSqft: listings.areaSqft,
-  auctionStartsAt: listings.auctionStartsAt,
   isFeatured: listings.isFeatured,
+  possessionType: listings.possessionType,
   cityName: cities.name,
   cityState: cities.state,
   bankName: banks.name,
   bankLogoUrl: banks.logoUrl,
-  possessionType: listings.possessionType,
-  isReauction: listings.isReauction,
-  previousReservePricePaise: listings.previousReservePricePaise,
+  reservePricePaise: displayAuction.reservePricePaise,
+  emdAmountPaise: displayAuction.emdAmountPaise,
+  auctionStartsAt: displayAuction.startsAt,
+  auctionStatus: displayAuction.status,
+  isReauction: displayAuction.isReauction,
+  previousReservePricePaise: displayAuction.previousReservePricePaise,
   imageUrl: sql<string | null>`(
     select li.url from ${listingImages} li
     where li.listing_id = ${listings.id}
@@ -81,16 +95,17 @@ type CardRow = {
   locality: string | null;
   assetType: AssetType;
   saleType: SaleType;
-  reservePricePaise: bigint;
-  emdAmountPaise: bigint;
   areaSqft: number | null;
-  auctionStartsAt: Date | null;
   isFeatured: boolean;
+  possessionType: PossessionType;
   cityName: string;
   cityState: string;
   bankName: string;
   bankLogoUrl: string | null;
-  possessionType: PossessionType;
+  reservePricePaise: bigint;
+  emdAmountPaise: bigint;
+  auctionStartsAt: Date | null;
+  auctionStatus: AuctionStatus;
   isReauction: boolean;
   previousReservePricePaise: bigint | null;
   imageUrl: string | null;
@@ -106,8 +121,8 @@ function toCard(row: CardRow): ListingCard {
     bankName: row.bankName,
     assetType: row.assetType,
     saleType: row.saleType,
-    reservePriceInr: Number(row.reservePricePaise) / 100,
-    emdAmountInr: Number(row.emdAmountPaise) / 100,
+    reservePriceInr: paiseToInr(row.reservePricePaise),
+    emdAmountInr: paiseToInr(row.emdAmountPaise),
     areaSqft: row.areaSqft,
     auctionDate: row.auctionStartsAt?.toISOString() ?? null,
     imageUrl: row.imageUrl,
@@ -116,11 +131,30 @@ function toCard(row: CardRow): ListingCard {
     priceDropPercent: dropPercent(row.previousReservePricePaise, row.reservePricePaise),
     possessionType: row.possessionType,
     isReauction: row.isReauction,
-    previousReservePriceInr:
-      row.previousReservePricePaise === null ? null : Number(row.previousReservePricePaise) / 100,
+    previousReservePriceInr: revisedDownFrom(row.previousReservePricePaise, row.reservePricePaise),
     photoCount: row.photoCount,
     bankLogoUrl: row.bankLogoUrl,
+    auctionStatus: row.auctionStatus,
   };
+}
+
+/**
+ * The card query: a public listing, its city and bank, and its display auction.
+ * Every list read starts here so the joins and the scope cannot differ between rails.
+ */
+function cardQuery(now: Date, where: SQL) {
+  return db
+    .select(cardColumns)
+    .from(listings)
+    .innerJoin(cities, eq(cities.id, listings.cityId))
+    .innerJoin(banks, eq(banks.id, listings.bankId))
+    .leftJoin(categories, eq(categories.id, listings.categoryId))
+    .innerJoin(displayAuctionJoin(now), sql`true`)
+    .where(and(publicScope(), where));
+}
+
+function inStatuses(statuses: readonly AuctionStatus[]): SQL {
+  return inArray(displayAuctionColumn('status'), [...statuses]);
 }
 
 /**
@@ -136,31 +170,29 @@ function dropPercent(previous: bigint | null, current: bigint): number | null {
   return percent > 0 ? percent : null;
 }
 
-/** Most recently published listings, for the "New Listed Properties" rail. */
-export async function findRecentListings(limit = 12): Promise<ListingCard[]> {
-  const rows = await db
-    .select(cardColumns)
-    .from(listings)
-    .innerJoin(cities, eq(cities.id, listings.cityId))
-    .innerJoin(banks, eq(banks.id, listings.bankId))
-    .where(publicScope())
-    .orderBy(desc(listings.publishedAt))
-    .limit(clampLimit(limit));
+/** The prior reserve in rupees, only when it was higher — the badge's other half. */
+function revisedDownFrom(previous: bigint | null, current: bigint): number | null {
+  return previous !== null && previous > current ? paiseToInr(previous) : null;
+}
 
+/** Paise to whole rupees at the DTO boundary (CLAUDE.md: money is bigint paise). */
+function paiseToInr(paise: bigint): number {
+  return Number(paise) / 100;
+}
+
+/** Most recently published listings a buyer can still act on, for the "New Listed" rail. */
+export async function findRecentListings(limit = 12, now = new Date()): Promise<ListingCard[]> {
+  const rows = await cardQuery(now, inStatuses(ACTIONABLE))
+    .orderBy(desc(listings.publishedAt), asc(listings.id))
+    .limit(clampLimit(limit));
   return rows.map((row) => toCard(row as CardRow));
 }
 
 /** Curated listings for the "Top Properties" rail. */
-export async function findFeaturedListings(limit = 12): Promise<ListingCard[]> {
-  const rows = await db
-    .select(cardColumns)
-    .from(listings)
-    .innerJoin(cities, eq(cities.id, listings.cityId))
-    .innerJoin(banks, eq(banks.id, listings.bankId))
-    .where(and(publicScope(), eq(listings.isFeatured, true)))
-    .orderBy(desc(listings.publishedAt))
+export async function findFeaturedListings(limit = 12, now = new Date()): Promise<ListingCard[]> {
+  const rows = await cardQuery(now, and(eq(listings.isFeatured, true), inStatuses(ACTIONABLE)) as SQL)
+    .orderBy(desc(listings.publishedAt), asc(listings.id))
     .limit(clampLimit(limit));
-
   return rows.map((row) => toCard(row as CardRow));
 }
 
@@ -190,50 +222,51 @@ export async function findPublishedArticles(limit = 6): Promise<ArticleCard[]> {
 }
 
 /**
- * Hard ceiling on page size. A caller-supplied limit must never reach the database
+ * Hard ceiling on rail sizes. A caller-supplied limit must never reach the database
  * unbounded — that is a trivial denial-of-service vector on a shared Postgres.
  */
 function clampLimit(limit: number): number {
   if (!Number.isFinite(limit)) return 12;
-  return Math.min(Math.max(Math.trunc(limit), 1), 50);
+  return Math.min(Math.max(Math.trunc(limit), 1), MAX_PER_PAGE);
 }
-
-export interface ListingSearchParams {
-  q?: string;
-  city?: string;
-  category?: string;
-  bank?: string;
-  possession?: PossessionType;
-  tag?: 'popular' | 'car-auction';
-  sort?: 'newest' | 'featured' | 'price_asc' | 'price_desc';
-  page?: number;
-  perPage?: number;
-}
-
-const PER_PAGE_DEFAULT = 12;
-const PER_PAGE_MAX = 48;
 
 /**
- * Filtered, paginated listing search for the browse page.
+ * Search parameters: the public `ListingFilters` contract, plus the browse page's
+ * marketing pills. Every field is optional here; the schema applies the defaults.
+ */
+export type ListingSearchParams = Partial<ListingFilters> & {
+  tag?: 'popular' | 'car-auction';
+};
+
+/**
+ * Filtered, paginated listing search — `/explore` and `GET /api/listings`.
  *
  * Every filter is composed onto `publicScope()`, so no combination of query parameters
- * can surface a draft, withdrawn or soft-deleted lot. All values are bound as query
- * parameters by Drizzle — including the free-text term, which goes through `ilike` with
- * its wildcards escaped rather than being concatenated into SQL.
+ * can surface a draft, closed or cancelled lot. Price bounds, the auction-status filter
+ * and price sorting all act on the display auction, the event the card shows. All values
+ * are bound as parameters — including the free-text term, which goes through `ilike`
+ * with its wildcards escaped rather than being concatenated into SQL.
  *
  * Count and page are fetched concurrently: the total drives pagination and is needed
  * even when the current page is empty.
  */
-export async function searchListings(params: ListingSearchParams): Promise<ListingSearchResult> {
+export async function searchListings(params: ListingSearchParams, now = new Date()): Promise<ListingSearchResult> {
   const page = clampPage(params.page);
-  const perPage = Math.min(Math.max(Math.trunc(params.perPage ?? PER_PAGE_DEFAULT), 1), PER_PAGE_MAX);
+  const perPage = Math.min(Math.max(Math.trunc(params.perPage ?? 12), 1), MAX_PER_PAGE);
 
-  const filters: SQL[] = [publicScope()];
+  const filters: SQL[] = [inStatuses(params.auctionStatus ? [params.auctionStatus] : ACTIONABLE)];
 
   if (params.city) filters.push(eq(cities.slug, params.city));
+  if (params.state) filters.push(sql`${stateSlug(cities.state)} = ${params.state}`);
   if (params.bank) filters.push(eq(banks.slug, params.bank));
   if (params.category) filters.push(eq(categories.slug, params.category));
   if (params.possession) filters.push(eq(listings.possessionType, params.possession));
+  if (params.minReserveInr !== undefined) {
+    filters.push(gte(displayAuctionColumn('reserve_price_paise'), inrToPaise(params.minReserveInr)));
+  }
+  if (params.maxReserveInr !== undefined) {
+    filters.push(lte(displayAuctionColumn('reserve_price_paise'), inrToPaise(params.maxReserveInr)));
+  }
 
   // Pill shortcuts. `popular` leans on the curated flag rather than inventing a metric.
   if (params.tag === 'popular') filters.push(eq(listings.isFeatured, true));
@@ -252,23 +285,19 @@ export async function searchListings(params: ListingSearchParams): Promise<Listi
 
   const where = and(...filters) as SQL;
 
-  const base = db
-    .select(cardColumns)
-    .from(listings)
-    .innerJoin(cities, eq(cities.id, listings.cityId))
-    .innerJoin(banks, eq(banks.id, listings.bankId))
-    .leftJoin(categories, eq(categories.id, listings.categoryId))
-    .where(where);
-
   const [rows, totalRows] = await Promise.all([
-    base.orderBy(...orderFor(params.sort)).limit(perPage).offset((page - 1) * perPage),
+    cardQuery(now, where)
+      .orderBy(...orderFor(params.sort))
+      .limit(perPage)
+      .offset((page - 1) * perPage),
     db
       .select({ total: sql<number>`count(*)::int` })
       .from(listings)
       .innerJoin(cities, eq(cities.id, listings.cityId))
       .innerJoin(banks, eq(banks.id, listings.bankId))
       .leftJoin(categories, eq(categories.id, listings.categoryId))
-      .where(where),
+      .innerJoin(displayAuctionJoin(now), sql`true`)
+      .where(and(publicScope(), where)),
   ]);
 
   const total = totalRows[0]?.total ?? 0;
@@ -308,17 +337,34 @@ export async function findLocalityFacets(citySlug: string, limit = 10): Promise<
     }));
 }
 
-function orderFor(sort: ListingSearchParams['sort']) {
+/**
+ * Every ordering ends on `listings.id`: without a unique tiebreaker, two listings with
+ * the same price can swap places between page 1 and page 2, and one of them is never seen.
+ */
+function orderFor(sort: ListingSearchParams['sort']): SQL[] {
   switch (sort) {
     case 'price_asc':
-      return [asc(listings.reservePricePaise)];
+      return [asc(displayAuctionColumn('reserve_price_paise')), asc(listings.id)];
     case 'price_desc':
-      return [desc(listings.reservePricePaise)];
+      return [desc(displayAuctionColumn('reserve_price_paise')), asc(listings.id)];
     case 'featured':
-      return [desc(listings.isFeatured), desc(listings.publishedAt)];
+      return [desc(listings.isFeatured), desc(listings.publishedAt), asc(listings.id)];
     default:
-      return [desc(listings.publishedAt)];
+      return [desc(listings.publishedAt), asc(listings.id)];
   }
+}
+
+/**
+ * `Tamil Nadu` → `tamil-nadu`, in SQL, to match the `state` filter. States are stored
+ * as display names on `cities`; computing the slug here avoids a column that could
+ * drift from the name it is derived from.
+ */
+function stateSlug(column: SQL | typeof cities.state): SQL {
+  return sql`trim(both '-' from lower(regexp_replace(${column}, '[^a-zA-Z0-9]+', '-', 'g')))`;
+}
+
+function inrToPaise(rupees: number): bigint {
+  return BigInt(Math.trunc(rupees)) * 100n;
 }
 
 /**
@@ -334,14 +380,98 @@ function escapeLike(value: string): string {
 
 function clampPage(page: number | undefined): number {
   if (!page || !Number.isFinite(page)) return 1;
-  return Math.min(Math.max(Math.trunc(page), 1), 500);
+  return Math.min(Math.max(Math.trunc(page), 1), MAX_PAGE);
+}
+
+/** The internal id of a public listing, for saving it. Null when not publicly listed. */
+export async function findPublicListingId(slug: string): Promise<string | null> {
+  const [row] = await db
+    .select({ id: listings.id })
+    .from(listings)
+    .where(and(publicScope(), eq(listings.slug, slug)))
+    .limit(1);
+  return row?.id ?? null;
+}
+
+/**
+ * The current slug for a retired one (ADR D4), when the listing is still public.
+ * Feeds the 301 on `/listings/[slug]` (07). A redirect never reveals a non-public listing.
+ */
+export async function findRedirectedSlug(oldSlug: string): Promise<string | null> {
+  const [row] = await db
+    .select({ slug: listings.slug })
+    .from(listingSlugRedirects)
+    .innerJoin(listings, eq(listings.id, listingSlugRedirects.listingId))
+    .where(and(publicScope(), eq(listingSlugRedirects.oldSlug, oldSlug)))
+    .limit(1);
+  return row?.slug ?? null;
+}
+
+/**
+ * Every auction event on one listing, newest first, as public DTOs.
+ *
+ * Fetched in `created_at` order first, because that is the order `selectDisplayAuction`
+ * breaks ties in — the same order the SQL ranking uses — and re-sorted for display after.
+ */
+export async function findAuctionEvents(listingId: string, now = new Date()): Promise<AuctionEvent[]> {
+  const rows = await db
+    .select({
+      id: auctions.id,
+      listingId: auctions.listingId,
+      bankSlug: banks.slug,
+      bankName: banks.name,
+      reservePricePaise: auctions.reservePricePaise,
+      emdAmountPaise: auctions.emdAmountPaise,
+      bidIncrementPaise: auctions.bidIncrementPaise,
+      startsAt: auctions.startsAt,
+      endsAt: auctions.endsAt,
+      emdDeadlineAt: auctions.emdDeadlineAt,
+      cancelledAt: auctions.cancelledAt,
+      isReauction: auctions.isReauction,
+      noticeUrl: auctions.noticeUrl,
+      sourceReference: auctions.sourceReference,
+      lastVerifiedAt: auctions.lastVerifiedAt,
+      publicContact: auctions.publicContact,
+    })
+    .from(auctions)
+    .innerJoin(banks, eq(banks.id, auctions.bankId))
+    .where(eq(auctions.listingId, listingId))
+    .orderBy(asc(auctions.createdAt), asc(auctions.id));
+
+  return rows.map(
+    (row): AuctionEvent => ({
+      id: row.id,
+      listingId: row.listingId,
+      bankSlug: row.bankSlug,
+      bankName: row.bankName,
+      reservePriceInr: paiseToInr(row.reservePricePaise),
+      emdAmountInr: paiseToInr(row.emdAmountPaise),
+      bidIncrementInr: row.bidIncrementPaise === null ? null : paiseToInr(row.bidIncrementPaise),
+      startsAt: row.startsAt?.toISOString() ?? null,
+      endsAt: row.endsAt?.toISOString() ?? null,
+      emdDeadlineAt: row.emdDeadlineAt?.toISOString() ?? null,
+      status: deriveAuctionStatus({ startsAt: row.startsAt, endsAt: row.endsAt, cancelledAt: row.cancelledAt }, now),
+      isReauction: row.isReauction,
+      source: row.noticeUrl
+        ? { noticeUrl: row.noticeUrl, reference: row.sourceReference, lastVerifiedAt: row.lastVerifiedAt?.toISOString() ?? null }
+        : null,
+      publicContact: row.publicContact,
+    }),
+  );
+}
+
+/** Newest first: dated events by start, undated (to be announced) on top. */
+function byNewest(a: AuctionEvent, b: AuctionEvent): number {
+  const time = (event: AuctionEvent) => (event.startsAt ? Date.parse(event.startsAt) : Number.POSITIVE_INFINITY);
+  return time(b) - time(a);
 }
 
 /**
  * Full detail for one listing, by slug.
  *
- * Composes `publicScope()` like every other public read, so a draft or withdrawn lot
- * cannot be reached by guessing a slug — the same guard that protects the browse page.
+ * Composes `publicScope()` like every other public read, so a draft, closed or cancelled
+ * lot cannot be reached by guessing a slug. An ended auction is still public: the
+ * listing stays PUBLISHED and its page shows the ended state (ADR D7).
  *
  * `canViewProtected` decides whether the personal and contact columns are selected at
  * all. That check happens here rather than in the component: an unentitled viewer's
@@ -351,8 +481,9 @@ function clampPage(page: number | undefined): number {
  */
 export async function findListingBySlug(
   slug: string,
-  options: { canViewProtected: boolean },
+  options: { canViewProtected: boolean; now?: Date },
 ): Promise<ListingDetail | null> {
+  const now = options.now ?? new Date();
   const rows = await db
     .select({
       id: listings.id,
@@ -369,14 +500,7 @@ export async function findListingBySlug(
       areaSqft: listings.areaSqft,
       areaValue: listings.areaValue,
       areaUnit: listings.areaUnit,
-      reservePricePaise: listings.reservePricePaise,
-      emdAmountPaise: listings.emdAmountPaise,
-      bidIncrementPaise: listings.bidIncrementPaise,
-      previousReservePricePaise: listings.previousReservePricePaise,
-      isReauction: listings.isReauction,
-      emdDueAt: listings.emdDueAt,
-      auctionStartsAt: listings.auctionStartsAt,
-      auctionEndsAt: listings.auctionEndsAt,
+      legacyPreviousReservePaise: listings.previousReservePricePaise,
       borrowerName: listings.borrowerName,
       latitude: listings.latitude,
       longitude: listings.longitude,
@@ -401,7 +525,8 @@ export async function findListingBySlug(
   const row = rows[0];
   if (!row) return null;
 
-  const [images, nearby] = await Promise.all([
+  const [events, images, nearby] = await Promise.all([
+    findAuctionEvents(row.id, now),
     db
       .select({ url: listingImages.url, alt: listingImages.alt })
       .from(listingImages)
@@ -421,6 +546,12 @@ export async function findListingBySlug(
       .orderBy(asc(listingNearbyPlaces.position)),
   ]);
 
+  // Same rule as the cards' inner join: no event, nothing a buyer can act on.
+  const auction = selectDisplayAuction(events);
+  if (!auction) return null;
+
+  const previousPaise = previousReservePaise(events, auction, row.legacyPreviousReservePaise);
+  const reservePaise = inrToPaise(auction.reservePriceInr);
   const { canViewProtected } = options;
 
   return {
@@ -443,12 +574,12 @@ export async function findListingBySlug(
     propertyTypeLabel: row.categoryName ?? ASSET_TYPE_FALLBACK[row.assetType],
     areaLabel: formatAreaLabel(row.areaValue, row.areaUnit),
     areaSqft: row.areaSqft,
-    reservePriceInr: Number(row.reservePricePaise) / 100,
-    emdAmountInr: Number(row.emdAmountPaise) / 100,
-    bidIncrementInr: row.bidIncrementPaise === null ? null : Number(row.bidIncrementPaise) / 100,
-    emdDueAt: row.emdDueAt?.toISOString() ?? null,
-    auctionStartsAt: row.auctionStartsAt?.toISOString() ?? null,
-    auctionEndsAt: row.auctionEndsAt?.toISOString() ?? null,
+    reservePriceInr: auction.reservePriceInr,
+    emdAmountInr: auction.emdAmountInr,
+    bidIncrementInr: auction.bidIncrementInr,
+    emdDueAt: auction.emdDeadlineAt,
+    auctionStartsAt: auction.startsAt,
+    auctionEndsAt: auction.endsAt,
     images: images.map((image) => ({ url: image.url, alt: image.alt ?? row.title })),
     latitude: toNumber(row.latitude),
     longitude: toNumber(row.longitude),
@@ -462,10 +593,11 @@ export async function findListingBySlug(
         longitude: toNumber(place.longitude),
       }),
     ),
-    isReauction: row.isReauction,
-    previousReservePriceInr:
-      row.previousReservePricePaise === null ? null : Number(row.previousReservePricePaise) / 100,
-    priceDropPercent: dropPercent(row.previousReservePricePaise, row.reservePricePaise),
+    isReauction: auction.isReauction,
+    previousReservePriceInr: revisedDownFrom(previousPaise, reservePaise),
+    priceDropPercent: dropPercent(previousPaise, reservePaise),
+    auction,
+    auctionHistory: [...events].sort(byNewest),
 
     borrowerName: canViewProtected ? { locked: false, value: row.borrowerName } : { locked: true },
     fullAddress: canViewProtected ? { locked: false, value: row.addressLine } : { locked: true },
@@ -483,19 +615,33 @@ export async function findListingBySlug(
   };
 }
 
-/** Listings a viewer of this one is likely to want next: same city, excluding itself. */
+/**
+ * The reserve before the display event: the event recorded just before it (`events` is
+ * in creation order), else the pre-0004 legacy figure. Mirrors `previousReservePricePaise`
+ * in `auction-sql.ts`.
+ */
+function previousReservePaise(
+  events: readonly AuctionEvent[],
+  display: AuctionEvent,
+  legacy: bigint | null,
+): bigint | null {
+  const index = events.findIndex((event) => event.id === display.id);
+  const previous = index > 0 ? events[index - 1] : undefined;
+  return previous ? inrToPaise(previous.reservePriceInr) : legacy;
+}
+
+/** Listings a viewer of this one is likely to want next: same city, still biddable, excluding itself. */
 export async function findSimilarListings(
   listingId: string,
   citySlug: string,
   limit = 3,
+  now = new Date(),
 ): Promise<ListingCard[]> {
-  const rows = await db
-    .select(cardColumns)
-    .from(listings)
-    .innerJoin(cities, eq(cities.id, listings.cityId))
-    .innerJoin(banks, eq(banks.id, listings.bankId))
-    .where(and(publicScope(), eq(cities.slug, citySlug), ne(listings.id, listingId)))
-    .orderBy(desc(listings.publishedAt))
+  const rows = await cardQuery(
+    now,
+    and(eq(cities.slug, citySlug), ne(listings.id, listingId), inStatuses(ACTIONABLE)) as SQL,
+  )
+    .orderBy(desc(listings.publishedAt), asc(listings.id))
     .limit(clampLimit(limit));
 
   return rows.map((row) => toCard(row as CardRow));

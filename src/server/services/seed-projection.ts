@@ -1,7 +1,8 @@
 import 'server-only';
 
+import { deriveAuctionStatus, type AuctionEvent } from '@/domain/auction';
 import type { CityFacet, ListingCard } from '@/domain/listing';
-import { buildSeedListings, SEED_BANKS, SEED_CITIES } from '@/db/seed-data';
+import { buildSeedListings, demoNoticeUrl, SEED_BANKS, SEED_CITIES } from '@/db/seed-data';
 
 /**
  * Projects the seed dataset into the DTO shape the UI expects.
@@ -18,6 +19,31 @@ export type SeedListing = ReturnType<typeof buildSeedListings>[number];
 
 export function toCityFacet(city: (typeof SEED_CITIES)[number]): CityFacet {
   return { slug: city.slug, name: city.name, state: city.state, listingCount: city.listingCount };
+}
+
+/**
+ * The single auction event a seed listing carries, shaped like the real read path's.
+ * The notice link points at the reserved `example.com` domain (ADR §6), so nothing on a
+ * development page can be mistaken for a real bank's notice.
+ */
+export function toSeedAuctionEvent(listing: SeedListing, now = new Date()): AuctionEvent {
+  const bank = SEED_BANKS.find((entry) => entry.slug === listing.bankSlug);
+  return {
+    id: `${listing.referenceNo}-1`,
+    listingId: listing.referenceNo,
+    bankSlug: listing.bankSlug,
+    bankName: bank?.name ?? 'Partner bank',
+    reservePriceInr: listing.reservePriceInr,
+    emdAmountInr: listing.emdAmountInr,
+    bidIncrementInr: null,
+    startsAt: listing.auctionStartsAt,
+    endsAt: null,
+    emdDeadlineAt: null,
+    status: deriveAuctionStatus({ startsAt: listing.auctionStartsAt, endsAt: null }, now),
+    isReauction: listing.isReauction,
+    source: { noticeUrl: demoNoticeUrl(listing.referenceNo), reference: listing.referenceNo, lastVerifiedAt: null },
+    publicContact: null,
+  };
 }
 
 export function toListingCard(listing: SeedListing): ListingCard {
@@ -54,6 +80,7 @@ export function toListingCard(listing: SeedListing): ListingCard {
     // The seed carries one photograph per lot; a plausible gallery count keeps the
     // "N Photos" affordance meaningful without inventing images that don't exist.
     photoCount: 1,
+    auctionStatus: deriveAuctionStatus({ startsAt: listing.auctionStartsAt, endsAt: null }),
   };
 }
 

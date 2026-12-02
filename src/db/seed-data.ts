@@ -213,7 +213,8 @@ export function buildSeedListings(now = new Date()): SeedListing[] {
 
     return {
       ...blueprint,
-      referenceNo: `BS-${String(index + 1).padStart(6, '0')}`,
+      // `DEMO-` marks every seeded lot as demonstration data (ADR §6).
+      referenceNo: `DEMO-${String(index + 1).padStart(6, '0')}`,
       slug: `${slugify(blueprint.title)}-${String(index + 1).padStart(3, '0')}`,
       auctionStartsAt: auctionStartsAt.toISOString(),
       // Every other listing is promoted to the "Top Properties" rail.
@@ -257,6 +258,18 @@ export function buildSeedArticles(now = new Date()): SeedArticle[] {
     return { ...blueprint, readMinutes: 6, publishedAt: publishedAt.toISOString() };
   });
 }
+
+/**
+ * Where a demo listing's "bank notice" points. `example.com` is reserved by RFC 2606, so
+ * the link is unmistakably not a real bank's notice and can never resolve to one.
+ */
+export function demoNoticeUrl(referenceNo: string): string {
+  return `https://example.com/demo-notice/${referenceNo.toLowerCase()}`;
+}
+
+/** Shown on every seeded listing so a demo lot is never mistaken for a live auction. */
+export const DEMO_DESCRIPTION =
+  'Demonstration listing. This lot, its reserve price, EMD and auction date are sample data for development and do not describe a real auction.';
 
 export function slugify(value: string): string {
   return value

@@ -4,3 +4,6 @@ export * from './users';
 export * from './catalog';
 export * from './listings';
 export * from './audit';
+export * from './auctions';
+export * from './account';
+export * from './notifications';

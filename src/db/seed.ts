@@ -8,12 +8,20 @@
  */
 import 'dotenv/config';
 
-import { eq, sql } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/neon-http';
 import { neon } from '@neondatabase/serverless';
 import * as schema from './schema';
-import { banks, categories, cities, listingImages, listings, articles } from './schema';
-import { buildSeedArticles, buildSeedListings, SEED_BANKS, SEED_CATEGORIES, SEED_CITIES } from './seed-data';
+import { articles, auctions, banks, categories, cities, listingImages, listings } from './schema';
+import {
+  buildSeedArticles,
+  buildSeedListings,
+  DEMO_DESCRIPTION,
+  demoNoticeUrl,
+  SEED_BANKS,
+  SEED_CATEGORIES,
+  SEED_CITIES,
+} from './seed-data';
 
 const connectionString = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
 
@@ -113,45 +121,57 @@ async function seed() {
       continue;
     }
 
+    // Upserted on the slug, the public key: a database seeded before the `DEMO-` prefix
+    // existed has its rows renamed in place rather than colliding on the slug.
+    const listingValues = {
+      referenceNo: listing.referenceNo,
+      title: listing.title,
+      description: DEMO_DESCRIPTION,
+      assetType: listing.assetType,
+      saleType: listing.saleType,
+      status: 'published' as const,
+      cityId,
+      bankId,
+      categoryId: categoryId ?? null,
+      locality: listing.locality,
+      areaSqft: listing.areaSqft,
+      isFeatured: listing.isFeatured,
+      possessionType: listing.possessionType,
+      previousReservePricePaise:
+        listing.previousReservePriceInr === null ? null : toPaise(listing.previousReservePriceInr),
+    };
+
     const [row] = await db
       .insert(listings)
-      .values({
-        referenceNo: listing.referenceNo,
-        slug: listing.slug,
-        title: listing.title,
-        assetType: listing.assetType,
-        saleType: listing.saleType,
-        status: 'published',
-        cityId,
-        bankId,
-        categoryId: categoryId ?? null,
-        locality: listing.locality,
-        areaSqft: listing.areaSqft,
-        reservePricePaise: toPaise(listing.reservePriceInr),
-        emdAmountPaise: toPaise(listing.emdAmountInr),
-        auctionStartsAt: new Date(listing.auctionStartsAt),
-        isFeatured: listing.isFeatured,
-        possessionType: listing.possessionType,
-        isReauction: listing.isReauction,
-        previousReservePricePaise:
-          listing.previousReservePriceInr === null ? null : toPaise(listing.previousReservePriceInr),
-        publishedAt: new Date(),
-      })
-      .onConflictDoUpdate({
-        target: listings.referenceNo,
-        set: {
-          title: listing.title,
-          status: 'published',
-          reservePricePaise: toPaise(listing.reservePriceInr),
-          emdAmountPaise: toPaise(listing.emdAmountInr),
-          auctionStartsAt: new Date(listing.auctionStartsAt),
-          isFeatured: listing.isFeatured,
-          updatedAt: new Date(),
-        },
-      })
+      .values({ ...listingValues, slug: listing.slug, publishedAt: new Date() })
+      .onConflictDoUpdate({ target: listings.slug, set: { ...listingValues, updatedAt: new Date() } })
       .returning({ id: listings.id });
 
     if (!row) continue;
+
+    // One auction event per demo lot. Re-runs update the first event in place instead of
+    // stacking duplicates — the seed describes a state, it does not append history.
+    const auctionValues = {
+      bankId,
+      reservePricePaise: toPaise(listing.reservePriceInr),
+      emdAmountPaise: toPaise(listing.emdAmountInr),
+      startsAt: new Date(listing.auctionStartsAt),
+      isReauction: listing.isReauction,
+      noticeUrl: demoNoticeUrl(listing.referenceNo),
+      sourceReference: listing.referenceNo,
+      updatedAt: new Date(),
+    };
+    const [existingAuction] = await db
+      .select({ id: auctions.id })
+      .from(auctions)
+      .where(eq(auctions.listingId, row.id))
+      .orderBy(asc(auctions.createdAt))
+      .limit(1);
+    if (existingAuction) {
+      await db.update(auctions).set(auctionValues).where(eq(auctions.id, existingAuction.id));
+    } else {
+      await db.insert(auctions).values({ ...auctionValues, listingId: row.id });
+    }
 
     // Replace the image set rather than accumulating duplicates on re-runs.
     await db.delete(listingImages).where(eq(listingImages.listingId, row.id));
@@ -192,7 +212,7 @@ async function seed() {
   await db.execute(sql`
     update cities set listing_count = greatest(listing_count, (
       select count(*) from listings l
-      where l.city_id = cities.id and l.status in ('published', 'auction_live') and l.deleted_at is null
+      where l.city_id = cities.id and l.status = 'published' and l.deleted_at is null
     ))
   `);
 
