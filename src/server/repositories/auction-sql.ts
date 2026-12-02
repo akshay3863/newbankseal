@@ -53,15 +53,16 @@ export const DA = 'da';
  *   2  UPCOMING without a date, first created
  *   3  ENDED or CANCELLED, latest start first (undated last)
  *
- * Joined with `innerJoin(displayAuctionJoin(now), sql\`true\`)`. Inner on purpose: a
- * listing with no auction event has nothing to show a buyer, and publishing one requires
- * an event carrying the bank's notice (ADR D9), so a public listing always has one.
+ * Public reads join it with `innerJoin(displayAuctionJoin(now), sql\`true\`)`. Inner on
+ * purpose: a listing with no auction event has nothing to show a buyer, and publishing one
+ * requires an event carrying the bank's notice (ADR D9), so a public listing always has
+ * one. The admin table left-joins it, because a fresh draft has no event yet.
  */
 export function displayAuctionJoin(now: Date): SQL {
   return sql`lateral (
     select ranked.* from (
       select e.id, e.bank_id, e.reserve_price_paise, e.emd_amount_paise, e.bid_increment_paise,
-             e.starts_at, e.ends_at, e.emd_deadline_at, e.is_reauction, e.created_at,
+             e.starts_at, e.ends_at, e.emd_deadline_at, e.is_reauction, e.created_at, e.notice_url,
              ${auctionStatusSql(now, 'e')} as status
       from auctions e
       where e.listing_id = ${listings.id}
@@ -107,6 +108,8 @@ export const displayAuction = {
 } as const;
 
 /** Raw column of the display auction, for WHERE and ORDER BY clauses. */
-export function displayAuctionColumn(column: 'status' | 'reserve_price_paise' | 'starts_at'): SQL {
+export function displayAuctionColumn(
+  column: 'id' | 'status' | 'reserve_price_paise' | 'starts_at' | 'notice_url',
+): SQL {
   return da(column);
 }

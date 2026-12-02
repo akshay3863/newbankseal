@@ -61,9 +61,10 @@ const loadHomepageData = unstable_cache(
       articles,
     };
   },
-  // Bumped whenever `HomepageData` changes shape, so a cached v1 entry without
-  // `states` is never served to code that expects it.
-  ['homepage-data-v2'],
+  // Bumped whenever `HomepageData` changes shape, so a cached entry from before the
+  // change is never served to code that expects the new one. v3: cards carry
+  // `auctionStatus` and their figures come from the display auction (02).
+  ['homepage-data-v3'],
   { revalidate: 300, tags: ['listings', 'catalog', 'articles'] },
 );
 

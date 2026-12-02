@@ -376,7 +376,7 @@ function inrToPaise(rupees: number): bigint {
  * an injection (values are still bound), but it lets a visitor turn a filtered query
  * into a full-table scan.
  */
-function escapeLike(value: string): string {
+export function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
