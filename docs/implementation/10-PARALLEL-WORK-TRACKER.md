@@ -20,6 +20,8 @@
 - Auth config and guards: **Auth owner**.
 - Email adapter and cron: **Notifications owner**; auth owner consumes adapter via contract.
 
+Handoff reports live in `handoffs/`, one per workstream, and are pasted into the PR description.
+
 ## Each worker must submit
 1. Summary and changed files.
 2. API/type changes and migration needs.
@@ -33,8 +35,8 @@
 
 ## Progress board
 - [x] Audit + contracts approved — `01A-FOUNDATION-ADR.md`, merged to `main` 2026-12-03
-- [ ] Schema and migrations merged
-- [ ] Public APIs merged
+- [ ] Schema and migrations merged — built on `feat/bsp-data-api` (migration 0004), awaiting review; not yet applied to any Neon branch. Handoff: `handoffs/02-DATA-API.md`
+- [ ] Public APIs merged — built on `feat/bsp-data-api` with the listing/auction admin write service; banks, locations, users and media-row admin services still to do
 - [ ] Auth merged
 - [ ] Admin merged
 - [ ] User dashboard merged
