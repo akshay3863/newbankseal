@@ -9,7 +9,7 @@ import { Container } from '@/components/ui/container';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { FAQ_SECTIONS } from '@/features/help/faqs';
 import { clientEnv } from '@/lib/env';
-import { serializeJsonLd } from '@/lib/seo/json-ld';
+import { breadcrumbList, JsonLd } from '@/lib/seo/structured-data';
 
 const PATH = '/help/faq';
 
@@ -53,21 +53,13 @@ export default function FaqPage() {
           })),
         ),
       },
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: BREADCRUMB.map((item, index) => ({
-          '@type': 'ListItem',
-          position: index + 1,
-          name: item.label,
-          item: `${origin}${item.href ?? PATH}`,
-        })),
-      },
+      breadcrumbList(BREADCRUMB, PATH),
     ],
   };
 
   return (
     <Container className="py-block">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }} />
+      <JsonLd data={structuredData} />
 
       <Breadcrumb items={BREADCRUMB} />
 

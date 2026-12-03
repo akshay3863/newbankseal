@@ -8,11 +8,12 @@ import {
   type BankFacet,
   type CategoryFacet,
   type CityFacet,
+  type InventoryFacts,
   type LocationIndex,
   type SiteFigures,
   type StateFacet,
 } from '@/domain/listing';
-import { displayAuctionJoin } from './auction-sql';
+import { displayAuctionColumn, displayAuctionJoin } from './auction-sql';
 import { openScope } from './listing-repository';
 
 /**
@@ -115,6 +116,51 @@ export async function findOpenFigures(now = new Date()): Promise<SiteFigures> {
     .innerJoin(displayAuctionJoin(now), sql`true`)
     .where(openScope());
   return row ?? { listings: 0, banks: 0 };
+}
+
+/** What one bank is selling, or what is for sale in one city. */
+export async function findInventoryFacts(
+  scope: { bank: string } | { city: string },
+  now = new Date(),
+): Promise<InventoryFacts> {
+  const byBank = 'bank' in scope;
+  const where = and(openScope(), byBank ? eq(banks.slug, scope.bank) : eq(cities.slug, scope.city));
+  const reserve = displayAuctionColumn('reserve_price_paise');
+  const total = sql<number>`count(*)::int`;
+  const [slug, name] = byBank ? [cities.slug, cities.name] : [banks.slug, banks.name];
+
+  const [[facts], related] = await Promise.all([
+    db
+      .select({
+        min: sql<string | null>`min(${reserve})`,
+        max: sql<string | null>`max(${reserve})`,
+        next: sql<string | Date | null>`min(${displayAuctionColumn('starts_at')}) filter (where ${displayAuctionColumn('status')} = 'UPCOMING')`,
+      })
+      .from(listings)
+      .innerJoin(cities, eq(cities.id, listings.cityId))
+      .innerJoin(banks, eq(banks.id, listings.bankId))
+      .innerJoin(displayAuctionJoin(now), sql`true`)
+      .where(where),
+    db
+      .select({ slug: sql<string>`${slug}`, name: sql<string>`${name}`, listingCount: total })
+      .from(listings)
+      .innerJoin(cities, eq(cities.id, listings.cityId))
+      .innerJoin(banks, eq(banks.id, listings.bankId))
+      .innerJoin(displayAuctionJoin(now), sql`true`)
+      .where(where)
+      .groupBy(slug, name)
+      .orderBy(desc(total), asc(name))
+      .limit(12),
+  ]);
+
+  // Each driver returns aggregates its own way: text, bigint, or a Date.
+  const inr = (paise: string | null | undefined) => (paise === null || paise === undefined ? null : Number(paise) / 100);
+  return {
+    minReserveInr: inr(facts?.min),
+    maxReserveInr: inr(facts?.max),
+    nextAuctionAt: facts?.next ? new Date(facts.next).toISOString() : null,
+    related,
+  };
 }
 
 export async function findBank(slug: string): Promise<Omit<BankFacet, 'listingCount'> | null> {

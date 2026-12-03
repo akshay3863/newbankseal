@@ -22,6 +22,7 @@ import { buildExploreHref } from '../lib/href';
 const SORTS: ReadonlyArray<{ value: NonNullable<ExploreQuery['sort']>; label: string }> = [
   { value: 'newest', label: 'Default' },
   { value: 'featured', label: 'Featured' },
+  { value: 'soonest', label: 'Auction date' },
   { value: 'price_asc', label: 'Price: low to high' },
   { value: 'price_desc', label: 'Price: high to low' },
 ];

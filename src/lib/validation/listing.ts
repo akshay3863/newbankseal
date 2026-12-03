@@ -60,7 +60,7 @@ export const exploreQuerySchema = z
       .optional(),
     /** Marketing shortcuts surfaced as filter pills. */
     tag: z.enum(['popular', 'car-auction']).optional(),
-    sort: z.enum(['newest', 'featured', 'price_asc', 'price_desc']).default('newest'),
+    sort: z.enum(['newest', 'featured', 'price_asc', 'price_desc', 'soonest']).default('newest'),
     // Page is capped so a crafted `?page=999999` cannot force a huge OFFSET scan.
     page: z.coerce.number().int().min(1).max(MAX_PAGE).default(1),
     perPage: z.coerce.number().int().min(1).max(MAX_PER_PAGE).default(12),
@@ -72,6 +72,9 @@ export const exploreQuerySchema = z
       filters.minReserveInr <= filters.maxReserveInr,
     { message: 'Minimum reserve must not exceed the maximum', path: ['maxReserveInr'] },
   );
+
+/** Bank and city pages: which page of results. */
+export const inventoryPageQuerySchema = z.object({ page: z.coerce.number().int().min(1).max(MAX_PAGE).default(1) });
 
 export type ExploreQuery = z.infer<typeof exploreQuerySchema>;
 

@@ -55,7 +55,12 @@ function isAdminPath(pathname: string): boolean {
 /** Our Cloudinary cloud, when configured. Only the name is used here — never the key or secret. */
 const cloudinaryCloud = parseCloudinaryUrl(process.env.CLOUDINARY_URL)?.cloudName ?? null;
 
+/** Google Analytics, when configured, on the pages that load it (`analytics.tsx`). */
+const analyticsConfigured = Boolean(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID);
+
 function buildCsp(nonce: string, pathname: string): string {
+  const google = analyticsConfigured && !isAdminPath(pathname);
+  const googleHosts = google ? ' https://*.google-analytics.com https://*.googletagmanager.com' : '';
   // Media is served from our own cloud only, never from Cloudinary at large.
   const cloudinaryImages = cloudinaryCloud ? ` https://res.cloudinary.com/${cloudinaryCloud}/` : '';
   // Admin pages upload straight to Cloudinary with a server-issued signature. The
@@ -69,13 +74,13 @@ function buildCsp(nonce: string, pathname: string): string {
     // strict-dynamic lets Next's nonce'd bootstrap load its own chunks; the host
     // allow-list is ignored by browsers that honour strict-dynamic and acts as a
     // fallback for those that don't.
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' ${isProduction ? '' : "'unsafe-eval'"}`.trim(),
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${google ? ' https://www.googletagmanager.com' : ''} ${isProduction ? '' : "'unsafe-eval'"}`.trim(),
     // Next injects inline <style> for critical CSS; a nonce is not threaded through
     // those, so 'unsafe-inline' is required for styles specifically. Scripts remain strict.
     `style-src 'self' 'unsafe-inline'`,
-    `img-src 'self' blob: data: https://images.unsplash.com https://tile.openstreetmap.org${cloudinaryImages}`,
+    `img-src 'self' blob: data: https://images.unsplash.com https://tile.openstreetmap.org${cloudinaryImages}${googleHosts}`,
     `font-src 'self' data:`,
-    `connect-src 'self'${adminUploads}${isProduction ? '' : ' ws: http://localhost:*'}`,
+    `connect-src 'self'${adminUploads}${googleHosts}${google ? ' https://*.analytics.google.com' : ''}${isProduction ? '' : ' ws: http://localhost:*'}`,
     `object-src 'none'`,
     `base-uri 'none'`,
     `form-action 'self'`,

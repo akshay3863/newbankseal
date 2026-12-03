@@ -27,7 +27,7 @@ export function TopCities({ cities }: { cities: CityFacet[] }) {
           {cities.map((city) => (
             <li key={city.slug}>
               <Link
-                href={`/explore?city=${encodeURIComponent(city.slug)}`}
+                href={`/cities/${encodeURIComponent(city.slug)}`}
                 className="group flex flex-col items-center gap-2.5 rounded-xl py-2 text-center transition-colors hover:bg-ink-50"
               >
                 <span className="inline-flex size-14 items-center justify-center rounded-2xl text-ink-700 transition-colors group-hover:bg-brand-50 group-hover:text-brand-600 sm:size-16">

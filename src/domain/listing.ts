@@ -66,7 +66,7 @@ export interface SavedListingCard extends ListingCard {
 /** One page of search results plus what the UI needs to render pagination. */
 export type ListingSearchResult = PaginatedResult<ListingCard>;
 
-export type ListingSort = 'newest' | 'featured' | 'price_asc' | 'price_desc';
+export type ListingSort = 'newest' | 'featured' | 'price_asc' | 'price_desc' | 'soonest';
 
 /**
  * Public browse filters — 01's `PropertyFilters`: the full parameter set behind
@@ -123,6 +123,23 @@ export interface SiteFigures {
   listings: number;
   banks: number;
 }
+
+/** What a bank or city page says about its auctions, beyond listing them. */
+export interface InventoryFacts {
+  minReserveInr: number | null;
+  maxReserveInr: number | null;
+  /** ISO-8601 UTC. Null when none has a date yet. */
+  nextAuctionAt: string | null;
+  /** The cities a bank is selling in, or the banks selling in a city. Busiest first. */
+  related: Array<{ slug: string; name: string; listingCount: number }>;
+}
+
+/**
+ * Seeded listings and articles are marked with these (ADR §6). Search engines are kept away
+ * from both, so demonstration data on a public site is never presented as a real auction.
+ */
+export const DEMO_REFERENCE_PREFIX = 'DEMO-';
+export const DEMO_ARTICLE_PREFIX = 'Demonstration article';
 
 /** Listings per state, for the homepage coverage map. `name` matches the map's state names. */
 export interface StateFacet {
@@ -213,6 +230,11 @@ export interface CategoryFacet {
   listingCount: number;
   /** Drives how the category dropdown groups its options. */
   assetType: AssetType;
+}
+
+export interface Article extends ArticleCard {
+  /** Plain text; a blank line starts a new paragraph. */
+  body: string | null;
 }
 
 export interface ArticleCard {

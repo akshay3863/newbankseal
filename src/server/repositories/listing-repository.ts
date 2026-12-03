@@ -16,18 +16,21 @@ import {
 } from '@/db/schema';
 import { MAX_PAGE, MAX_PER_PAGE, type PaginatedResult } from '@/domain/api';
 import { deriveAuctionStatus, selectDisplayAuction, type AuctionEvent, type AuctionStatus } from '@/domain/auction';
-import type {
-  ArticleCard,
-  AssetType,
-  ListingCard,
-  ListingDetail,
-  ListingFilters,
-  ListingSearchResult,
-  LocalityFacet,
-  NearbyPlace,
-  PossessionType,
-  SaleType,
-  SavedListingCard,
+import {
+  DEMO_ARTICLE_PREFIX,
+  DEMO_REFERENCE_PREFIX,
+  type Article,
+  type ArticleCard,
+  type AssetType,
+  type ListingCard,
+  type ListingDetail,
+  type ListingFilters,
+  type ListingSearchResult,
+  type LocalityFacet,
+  type NearbyPlace,
+  type PossessionType,
+  type SaleType,
+  type SavedListingCard,
 } from '@/domain/listing';
 import { AREA_UNIT_LABEL } from '@/domain/listing';
 import { displayAuction, displayAuctionColumn, displayAuctionJoin } from './auction-sql';
@@ -206,7 +209,8 @@ export async function findFeaturedListings(limit = 12, now = new Date()): Promis
   return rows.map((row) => toCard(row as CardRow));
 }
 
-export async function findPublishedArticles(limit = 6): Promise<ArticleCard[]> {
+/** `forSearchEngines` leaves out articles with nothing to read, and demonstration ones. */
+export async function findPublishedArticles(limit = 6, { forSearchEngines = false } = {}): Promise<ArticleCard[]> {
   const rows = await db
     .select({
       slug: articles.slug,
@@ -217,7 +221,12 @@ export async function findPublishedArticles(limit = 6): Promise<ArticleCard[]> {
       publishedAt: articles.publishedAt,
     })
     .from(articles)
-    .where(sql`${articles.publishedAt} is not null and ${articles.publishedAt} <= now()`)
+    .where(
+      and(
+        sql`${articles.publishedAt} <= now()`,
+        forSearchEngines ? sql`${articles.body} not like ${`${DEMO_ARTICLE_PREFIX}%`}` : undefined,
+      ),
+    )
     .orderBy(desc(articles.publishedAt))
     .limit(clampLimit(limit));
 
@@ -229,6 +238,37 @@ export async function findPublishedArticles(limit = 6): Promise<ArticleCard[]> {
     readMinutes: row.readMinutes,
     publishedAt: row.publishedAt?.toISOString() ?? null,
   }));
+}
+
+export async function findArticle(slug: string): Promise<Article | null> {
+  const [row] = await db
+    .select()
+    .from(articles)
+    .where(and(eq(articles.slug, slug), sql`${articles.publishedAt} <= now()`))
+    .limit(1);
+  if (!row) return null;
+  const { title, excerpt, coverImageUrl, readMinutes, body, publishedAt } = row;
+  return { slug, title, excerpt, coverImageUrl, readMinutes, body, publishedAt: publishedAt?.toISOString() ?? null };
+}
+
+/**
+ * Addresses for the sitemap: open auctions only, and no demonstration data. `lastModified`
+ * includes the auctions, because a new date or price changes the page as much as an edit.
+ */
+export async function findSitemapListings(now = new Date()): Promise<Array<{ slug: string; lastModified: string }>> {
+  const rows = await db
+    .select({
+      slug: listings.slug,
+      lastModified: sql<Date>`greatest(${listings.updatedAt},
+        (select max(a.updated_at) from ${auctions} a where a.listing_id = ${listings.id}))`.mapWith((value) => new Date(value)),
+    })
+    .from(listings)
+    .innerJoin(displayAuctionJoin(now), sql`true`)
+    .where(and(openScope(), sql`${listings.referenceNo} not like ${`${DEMO_REFERENCE_PREFIX}%`}`))
+    .orderBy(desc(listings.publishedAt))
+    // One sitemap file holds 50,000 addresses; split it before this is reached.
+    .limit(45_000);
+  return rows.map((row) => ({ slug: row.slug, lastModified: row.lastModified.toISOString() }));
 }
 
 /**
@@ -357,6 +397,8 @@ function orderFor(sort: ListingSearchParams['sort']): SQL[] {
       return [asc(displayAuctionColumn('reserve_price_paise')), asc(listings.id)];
     case 'price_desc':
       return [desc(displayAuctionColumn('reserve_price_paise')), asc(listings.id)];
+    case 'soonest':
+      return [sql`${displayAuctionColumn('starts_at')} asc nulls last`, asc(listings.id)];
     case 'featured':
       return [desc(listings.isFeatured), desc(listings.publishedAt), asc(listings.id)];
     default:

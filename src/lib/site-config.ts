@@ -21,9 +21,9 @@ export const siteConfig = {
 
   primaryNav: [
     { label: 'Explore', href: '/explore' },
-    { label: 'Auctions', href: '/auctions' },
+    { label: 'Auctions', href: '/explore?sort=soonest' },
     { label: 'Banks', href: '/banks' },
-    { label: 'Help', href: '/help' },
+    { label: 'Help', href: '/help/faq' },
   ],
 
   footerNav: {

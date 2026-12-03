@@ -40,7 +40,7 @@ export function NoticeCard({ listing }: { listing: ListingDetail }) {
 
       {source ? (
         <Button asChild variant="soft" className="mt-4">
-          <a href={source.noticeUrl} target="_blank" rel="noopener noreferrer">
+          <a href={source.noticeUrl} target="_blank" rel="noopener noreferrer" data-track="source_notice_click">
             Read the bank&apos;s notice
           </a>
         </Button>

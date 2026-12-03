@@ -7,10 +7,14 @@
  * could not fall back to Neon.
  */
 import { spawn } from 'node:child_process';
+import { rmSync } from 'node:fs';
 
 const port = process.env.PORT ?? '3001';
 const origin = `http://localhost:${port}`;
 const nowhere = 'postgres://demo:demo@demo.invalid/demo';
+
+// Cached pages hold ids from the last run's database, which no longer exists.
+rmSync('.next-demo/cache/fetch-cache', { recursive: true, force: true });
 
 spawn('npx', ['next', 'dev', '-p', port], {
   stdio: 'inherit',

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/form-alert';
 import type { NotificationPreference } from '@/domain/account';
+import { track } from '@/lib/analytics';
 import { useApiRequest } from '@/lib/use-api-request';
 
 const ALERTS = [
@@ -27,6 +28,7 @@ export function AlertSettings({ preference }: { preference: NotificationPreferen
   async function change(key: (typeof ALERTS)[number]['key'], on: boolean) {
     setValues((current) => ({ ...current, [key]: on }));
     const saved = await send('/api/me/notification-preferences', { method: 'PATCH', body: { [key]: on } });
+    if (saved && on) track('alert_opt_in');
     if (!saved) setValues((current) => ({ ...current, [key]: !on }));
   }
 

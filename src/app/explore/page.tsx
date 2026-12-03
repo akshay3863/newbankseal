@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
+import { TrackView } from '@/components/layout/analytics';
 import { Container } from '@/components/ui/container';
 import { AdSlot } from '@/features/explore/components/ad-slot';
 import { ExploreFilters } from '@/features/explore/components/explore-filters';
@@ -15,11 +16,19 @@ import { readSearchParams, type SearchParams } from '@/lib/search-params';
 import { exploreQuerySchema } from '@/lib/validation/listing';
 import { getExplorePageData } from '@/server/services/explore-service';
 
-export const metadata: Metadata = {
-  title: 'Bank auction properties',
-  description:
-    'Browse verified bank-seized and SARFAESI auction properties, vehicles and assets. Filter by city, bank, category and possession type.',
-};
+export async function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }): Promise<Metadata> {
+  const query = readSearchParams(exploreQuerySchema, await searchParams);
+  const unfiltered = buildExploreHref(query, {}) === '/explore';
+
+  return {
+    title: 'Bank auction properties',
+    description:
+      'Browse verified bank-seized and SARFAESI auction properties, vehicles and assets. Filter by city, bank, category and possession type.',
+    // Every filter combination is a duplicate of something. Banks and cities have pages of
+    // their own for search engines to find.
+    ...(unfiltered ? { alternates: { canonical: '/explore' } } : { robots: { index: false, follow: true } }),
+  };
+}
 
 /**
  * The browse surface.
@@ -44,8 +53,11 @@ export default async function ExplorePage({
     ? `${formatCount(results.total)} Bank Auction Properties in ${cityName}`
     : `${formatCount(results.total)} Bank Auction Properties`;
 
+  const address = buildExploreHref(query, { page: 1 });
+
   return (
     <Container className="py-block">
+      {address === '/explore' ? null : <TrackView key={address} event={query.q ? 'search' : 'filter_apply'} />}
       <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs">
         <Link
           href="/"

@@ -31,6 +31,11 @@ test('admin creates, publishes and unpublishes a listing', async ({ page }) => {
   await expect(page.getByText(/15 Jan 2030, 11:00/i).first()).toBeVisible();
   const publicUrl = page.url();
 
+  // New listings reach search engines at once, and demonstration ones never do.
+  const sitemap = await (await page.request.get('/sitemap.xml')).text();
+  expect(sitemap).toContain(new URL(publicUrl).pathname);
+  expect(sitemap).not.toContain('flat-in-khed-pune');
+
   // Changing a published address keeps the old one working.
   await page.goBack();
   const newSlug = `moved-flat-${Date.now()}`;

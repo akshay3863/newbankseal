@@ -183,6 +183,9 @@ export const clientEnv: ClientEnv = clientSchema.parse({
   NEXT_PUBLIC_GA_MEASUREMENT_ID: process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID,
 });
 
+/** Search Console's HTML-tag token. Read directly, so a missing secret elsewhere can't hide it. */
+export const googleSiteVerification = process.env.GOOGLE_SITE_VERIFICATION?.trim() || undefined;
+
 export const isProduction = process.env.NODE_ENV === 'production';
 
 /**

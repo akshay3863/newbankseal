@@ -8,6 +8,8 @@ import { LocalityListingRail } from '@/features/home/components/locality-listing
 import { NewsRail } from '@/features/home/components/news-rail';
 import { TopCities } from '@/features/home/components/top-cities';
 import { ValueProps } from '@/features/home/components/value-props';
+import { clientEnv } from '@/lib/env';
+import { JsonLd } from '@/lib/seo/structured-data';
 import { siteConfig } from '@/lib/site-config';
 import { getHomepageData, getSiteFigures } from '@/server/services/home-service';
 
@@ -78,6 +80,14 @@ export default async function HomePage() {
 
   return (
     <>
+      <JsonLd
+        data={{
+          '@type': 'Organization',
+          name: siteConfig.name,
+          url: clientEnv.NEXT_PUBLIC_APP_URL,
+          logo: `${clientEnv.NEXT_PUBLIC_APP_URL}/icon.png`,
+        }}
+      />
       <HeroSearch categories={data.categories} />
 
       <AuctionTabs tabs={tabs} />

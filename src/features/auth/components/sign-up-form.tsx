@@ -6,6 +6,7 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { track } from '@/lib/analytics';
 import { requestApi } from '@/lib/csrf-client';
 import { signUpSchema } from '@/lib/validation/auth';
 import { FormAlert } from '@/components/ui/form-alert';
@@ -57,6 +58,7 @@ export function SignUpForm() {
         return;
       }
 
+      track('register');
       // A full load, so the root layout (header, saved listings) is rendered for this user.
       window.location.assign('/account');
     } catch {

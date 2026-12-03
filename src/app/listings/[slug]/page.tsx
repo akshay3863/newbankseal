@@ -4,10 +4,12 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Card } from '@/components/ui/card';
 import { Container } from '@/components/ui/container';
+import { TrackView } from '@/components/layout/analytics';
 import { SaveButton, ShareButton } from '@/components/listing/saved-listings';
 import { ActionIcon } from '@/components/ui/action-icon';
 import { BankLogo } from '@/components/ui/bank-logo';
 import { ShareIcon, type ShareIconKey } from '@/components/ui/share-icon';
+import { DEMO_REFERENCE_PREFIX, type ListingDetail } from '@/domain/listing';
 import { AdSlot } from '@/features/explore/components/ad-slot';
 import { AskPanel } from '@/features/listing/components/ask-panel';
 import { EmiCalculator } from '@/features/listing/components/emi-calculator';
@@ -22,9 +24,10 @@ import { ScoreCard } from '@/features/listing/components/score-card';
 import { SimilarListings } from '@/features/listing/components/similar-listings';
 import { cn } from '@/lib/cn';
 import { clientEnv } from '@/lib/env';
-import { formatInr } from '@/lib/format';
+import { formatDate, formatInr } from '@/lib/format';
+import { breadcrumbList, JsonLd } from '@/lib/seo/structured-data';
 import { getCurrentSession } from '@/server/auth/current-user';
-import { getListingDetail, getRedirectedSlug } from '@/server/services/listing-detail-service';
+import { getListingDetail, getPublicListing, getRedirectedSlug } from '@/server/services/listing-detail-service';
 import { SUGGESTED_QUESTIONS } from '@/server/services/listing-qa';
 
 /**
@@ -47,14 +50,33 @@ export async function generateMetadata({
   const { slug } = await params;
   if (!SLUG_PATTERN.test(slug)) return { title: 'Listing not found' };
 
-  const data = await getListingDetail(slug, null).catch(() => null);
-  if (!data) return { title: 'Listing not found' };
+  const listing = await getPublicListing(slug, null).catch(() => null);
+  if (!listing) return { title: 'Listing not found' };
+
+  const reserve = formatInr(listing.reservePriceInr);
+  const when = listing.auctionStartsAt ? ` Auction on ${formatDate(listing.auctionStartsAt)}.` : '';
+  const description = `${listing.propertyTypeLabel} in ${listing.cityName}, auctioned by ${listing.bankName}. Reserve price ${reserve}.${when}`;
+  const image = listing.images[0];
 
   return {
-    title: data.listing.title,
-    description: `${data.listing.propertyTypeLabel} in ${data.listing.cityName}, auctioned by ${data.listing.bankName}. Reserve ${formatInr(data.listing.reservePriceInr)}.`,
-    alternates: { canonical: `/listings/${data.listing.slug}` },
+    // The price tells apart listings that share a title, such as two flats in one locality.
+    title: `${listing.title}, reserve ${reserve}`,
+    description,
+    alternates: { canonical: `/listings/${listing.slug}` },
+    openGraph: {
+      title: listing.title,
+      description,
+      url: `/listings/${listing.slug}`,
+      ...(image ? { images: [{ url: image.url, alt: image.alt }] } : {}),
+    },
+    ...(isWorthIndexing(listing) ? {} : { robots: { index: false, follow: true } }),
   };
+}
+
+/** Finished auctions stay reachable for people following them, but not in search results. */
+function isWorthIndexing(listing: ListingDetail): boolean {
+  const open = listing.auction?.status === 'UPCOMING' || listing.auction?.status === 'LIVE';
+  return open && !listing.referenceNo.startsWith(DEMO_REFERENCE_PREFIX);
 }
 
 export default async function ListingDetailPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -71,18 +93,18 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
   }
 
   const { listing, similar, score, canViewProtected } = data;
+  const trail = [
+    { label: 'Home', href: '/' },
+    { label: listing.cityName, href: `/cities/${listing.citySlug}` },
+  ];
   const shareUrl = `${clientEnv.NEXT_PUBLIC_APP_URL}/listings/${listing.slug}`;
 
   return (
     <Container className="py-block">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Breadcrumb
-          items={[
-            { label: 'Home', href: '/' },
-            { label: listing.cityName, href: `/explore?city=${encodeURIComponent(listing.citySlug)}` },
-            { label: 'Product Details' },
-          ]}
-        />
+        <TrackView event="view_property" listing={listing.slug} />
+        <JsonLd data={breadcrumbList([...trail, { label: listing.title }], `/listings/${listing.slug}`)} />
+        <Breadcrumb items={[...trail, { label: 'Product Details' }]} />
 
         <div className="flex items-center gap-2">
           <ShareButton listing={listing} className={HEADER_ACTION}>

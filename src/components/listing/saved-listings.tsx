@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useState, type ReactNode } from 'react';
+import { track } from '@/lib/analytics';
 import { apiFetch } from '@/lib/csrf-client';
 
 interface SavedListings {
@@ -42,7 +43,10 @@ export function SavedListingsProvider({ initialIds, children }: { initialIds: st
       ? apiFetch('/api/me/saved-listings', { method: 'POST', body: JSON.stringify({ listingId }) })
       : apiFetch(`/api/me/saved-listings/${listingId}`, { method: 'DELETE' })
     ).catch(() => null);
-    if (response?.ok) return;
+    if (response?.ok) {
+      if (save) track('save_property');
+      return;
+    }
     mark(listingId, !save);
     if (response?.status === 401) signIn();
   }

@@ -1,7 +1,16 @@
 import 'server-only';
 
-import type { BankFacet, LocationIndex } from '@/domain/listing';
-import { findBanks, findCategories, findLocationIndex } from '@/server/repositories/catalog-repository';
+import { unstable_cache } from 'next/cache';
+import type { BankFacet, CityFacet, InventoryFacts, ListingSearchResult, LocationIndex } from '@/domain/listing';
+import {
+  findBank,
+  findBanks,
+  findCategories,
+  findCity,
+  findInventoryFacts,
+  findLocationIndex,
+} from '@/server/repositories/catalog-repository';
+import { findPublishedArticles, findSitemapListings, searchListings } from '@/server/repositories/listing-repository';
 
 /**
  * Public reference data behind the filters — `GET /api/banks` and `GET /api/locations`.
@@ -29,3 +38,53 @@ export async function getSearchOptions(): Promise<SearchOptions> {
   const option = ({ slug, name }: { slug: string; name: string }) => ({ value: slug, label: name });
   return { cities: locations.cities.map(option), banks: banks.map(option), categories: categories.map(option) };
 }
+
+export interface InventoryPageData {
+  results: ListingSearchResult;
+  facts: InventoryFacts;
+}
+
+/** `/banks/[slug]`. Null when there is no such bank. */
+export async function getBankPage(
+  slug: string,
+  page: number,
+): Promise<(InventoryPageData & { bank: Omit<BankFacet, 'listingCount'> }) | null> {
+  const bank = await findBank(slug);
+  if (!bank) return null;
+  const [results, facts] = await Promise.all([searchListings({ bank: slug, page, sort: 'soonest' }), findInventoryFacts({ bank: slug })]);
+  return { bank, results, facts };
+}
+
+/** `/cities/[slug]`. Null when there is no such city. */
+export async function getCityPage(
+  slug: string,
+  page: number,
+): Promise<(InventoryPageData & { city: Omit<CityFacet, 'listingCount'> }) | null> {
+  const city = await findCity(slug);
+  if (!city) return null;
+  const [results, facts] = await Promise.all([searchListings({ city: slug, page, sort: 'soonest' }), findInventoryFacts({ city: slug })]);
+  return { city, results, facts };
+}
+
+/**
+ * Everything `sitemap.xml` lists that comes from the database. Banks and cities only while
+ * they have something for sale: an empty page is not worth a visit from a search engine.
+ */
+export const getSitemapData = unstable_cache(
+  async () => {
+    const [listings, banks, locations, articles] = await Promise.all([
+      findSitemapListings(),
+      findBanks(100),
+      findLocationIndex(),
+      findPublishedArticles(50, { forSearchEngines: true }),
+    ]);
+    return {
+      listings,
+      banks: banks.filter((bank) => bank.listingCount > 0).map((bank) => bank.slug),
+      cities: locations.cities.map((city) => city.slug),
+      articles: articles.map(({ slug, publishedAt }) => ({ slug, publishedAt })),
+    };
+  },
+  ['sitemap-data'],
+  { revalidate: 3600, tags: ['listings', 'catalog', 'articles'] },
+);
