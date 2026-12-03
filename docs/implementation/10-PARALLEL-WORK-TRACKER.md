@@ -22,6 +22,9 @@
 
 Handoff reports live in `handoffs/`, one per workstream, and are pasted into the PR description.
 
+From 2026-12-03 (after 02 merged) work continues directly on `main` rather than on the branches
+suggested above. Each workstream's handoff and this board are the record of what landed.
+
 ## Each worker must submit
 1. Summary and changed files.
 2. API/type changes and migration needs.
@@ -35,8 +38,8 @@ Handoff reports live in `handoffs/`, one per workstream, and are pasted into the
 
 ## Progress board
 - [x] Audit + contracts approved — `01A-FOUNDATION-ADR.md`, merged to `main` 2026-12-03
-- [ ] Schema and migrations merged — built on `feat/bsp-data-api` (migration 0004), awaiting review; not yet applied to any Neon branch. Handoff: `handoffs/02-DATA-API.md`
-- [ ] Public APIs merged — built on `feat/bsp-data-api` with the listing/auction admin write service; banks, locations, users and media-row admin services still to do
+- [x] Schema and migrations merged — migration 0004, merged to `main` at `75c6527` on 2026-12-03 (PR #1). Not yet applied to any Neon branch. Handoff: `handoffs/02-DATA-API.md`
+- [x] Public APIs merged — with the listing and auction admin write service, same merge. The bank, location, user and media-row admin services are still to do, on `main`
 - [ ] Auth merged
 - [ ] Admin merged
 - [ ] User dashboard merged

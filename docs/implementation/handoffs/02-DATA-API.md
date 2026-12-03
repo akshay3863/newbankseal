@@ -1,12 +1,12 @@
 # Handoff — 02 Data/API
 
-Branch `feat/bsp-data-api`, three commits on top of `main` at `3dc21b0`:
+Merged to `main` at `75c6527` on 2026-12-03 (PR #1, fast-forward), three commits on top of `3dc21b0`:
 
 - `b636b93` auctions table and reads
 - `09e5e6d` public and `/api/me` APIs
 - `0dc95a5` admin write service
 
-The branch has not been pushed. Migration 0004 has **not** been run against any Neon database.
+Migration 0004 has **not** been run against any Neon database.
 
 ## 1. Summary and changed files
 
