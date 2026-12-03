@@ -1,6 +1,5 @@
 import 'server-only';
 
-import { revalidateTag } from 'next/cache';
 import { withTransaction, type WriteTx } from '@/db/transaction';
 import type { NewListing } from '@/db/schema';
 import {
@@ -14,7 +13,6 @@ import type { PaginatedResult } from '@/domain/api';
 import { deriveAuctionStatus, type AuctionEvent } from '@/domain/auction';
 import { canTransition, type ListingStatus } from '@/domain/listing-status';
 import { AppError, conflict, notFound, validationFailed } from '@/lib/errors';
-import { logger } from '@/lib/logger';
 import {
   auctionTermIssues,
   type AdminListingQuery,
@@ -27,7 +25,8 @@ import {
 import { requirePermission } from '@/server/auth/rbac';
 import type { SessionContext } from '@/server/auth/session';
 import * as repo from '@/server/repositories/admin-listing-repository';
-import { recordAudit, type AuditAction, type AuditEntry } from '@/server/services/audit-service';
+import type { AuditAction } from '@/server/services/audit-service';
+import { auditAdmin, differs, invalidatePublicCache, toSlug, uniqueViolationOn, type AdminContext } from './shared';
 
 /**
  * Admin write side of listings and auction events (02: "Admin CRUD in isolated server
@@ -45,7 +44,7 @@ import { recordAudit, type AuditAction, type AuditEntry } from '@/server/service
  */
 
 type Session = SessionContext | null;
-type Context = AuditEntry['context'];
+type Context = AdminContext;
 
 /** Slugs a listing may not take because a static route answers at that path. */
 const RESERVED_SLUGS = new Set(['ask', 'new', 'edit', 'search']);
@@ -488,17 +487,6 @@ function toSquareFeet(value: number | null, unit: keyof typeof SQFT_PER_UNIT | n
   return sqft >= 1 && sqft <= 2_000_000_000 ? sqft : null;
 }
 
-/** Same rule as the seed's slugify: lower-case ASCII words joined by single hyphens. */
-function toSlug(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[^a-z0-9\s-]/g, '')
-    .trim()
-    .replace(/[\s-]+/g, '-')
-    .replace(/^-|-$/g, '');
-}
-
 /**
  * Title, then locality and city unless the title already names them — "2 BHK Flat in
  * Kothrud" in Kothrud, Pune becomes `2-bhk-flat-in-kothrud-pune`, not `…-kothrud-kothrud-pune`.
@@ -555,13 +543,6 @@ async function retryOnUniqueClash<T>(write: () => Promise<T>): Promise<T> {
   }
 }
 
-/** The violated constraint's name when `error` is a Postgres unique violation (23505). */
-function uniqueViolationOn(error: unknown): string | null {
-  if (typeof error !== 'object' || error === null) return null;
-  const { code, constraint } = error as { code?: unknown; constraint?: unknown };
-  return code === '23505' && typeof constraint === 'string' ? constraint : null;
-}
-
 async function lockOrFail(tx: WriteTx, id: string): Promise<repo.ListingRow> {
   const row = await repo.lockListing(tx, id);
   if (!row) throw notFound();
@@ -604,13 +585,6 @@ function asEvent(row: repo.AuctionRow, now: Date): Pick<AuctionEvent, 'status' |
   };
 }
 
-function differs(a: unknown, b: unknown): boolean {
-  if (a instanceof Date || b instanceof Date) {
-    return (a instanceof Date ? a.getTime() : a) !== (b instanceof Date ? b.getTime() : b);
-  }
-  return a !== b;
-}
-
 /** `numeric` columns come back as strings ("1200.000"); the form sends numbers. */
 function numberOrNull(value: string | number | null | undefined): number | null {
   return value === null || value === undefined ? null : Number(value);
@@ -644,26 +618,10 @@ function audit(
   metadata?: Record<string, unknown>,
   entityType = 'listing',
 ): Promise<void> {
-  return recordAudit({
-    action,
-    actorUserId: session.user.id,
-    actorRole: session.user.role,
-    entityType,
-    entityId,
-    metadata,
-    context,
-  });
+  return auditAdmin(session, action, { type: entityType, id: entityId }, context, metadata);
 }
 
-/**
- * Drop cached public pages that show listings — the homepage rails today. Detail and
- * browse pages render per request. Outside a Next request (a script, a test) there is no
- * cache to drop, and the write has already committed, so that is logged, not thrown.
- */
+/** Detail and browse pages render per request; only the homepage's cached rails need dropping. */
 function invalidatePublicListings(): void {
-  try {
-    revalidateTag('listings');
-  } catch (error) {
-    logger.warn('admin.cache_invalidation_skipped', { error });
-  }
+  invalidatePublicCache('listings');
 }

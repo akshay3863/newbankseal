@@ -134,6 +134,53 @@ export interface LocationIndex {
 }
 
 /**
+ * India's states and union territories, exactly as the homepage coverage map names them
+ * (`src/features/home/india-states.json`). A city's `state` must be one of these: the
+ * state filter and the map both group by this name, so "Maharashtra" and "Maharastra"
+ * would otherwise become two states. A test keeps this list and the map in step.
+ */
+export const INDIAN_STATES = [
+  'Andaman and Nicobar',
+  'Andhra Pradesh',
+  'Arunachal Pradesh',
+  'Assam',
+  'Bihar',
+  'Chandigarh',
+  'Chhattisgarh',
+  'Dadra and Nagar Haveli and Daman and Diu',
+  'Delhi',
+  'Goa',
+  'Gujarat',
+  'Haryana',
+  'Himachal Pradesh',
+  'Jammu and Kashmir',
+  'Jharkhand',
+  'Karnataka',
+  'Kerala',
+  'Ladakh',
+  'Lakshadweep',
+  'Madhya Pradesh',
+  'Maharashtra',
+  'Manipur',
+  'Meghalaya',
+  'Mizoram',
+  'Nagaland',
+  'Odisha',
+  'Puducherry',
+  'Punjab',
+  'Rajasthan',
+  'Sikkim',
+  'Tamil Nadu',
+  'Telangana',
+  'Tripura',
+  'Uttar Pradesh',
+  'Uttarakhand',
+  'West Bengal',
+] as const;
+
+export type IndianState = (typeof INDIAN_STATES)[number];
+
+/**
  * `Tamil Nadu` → `tamil-nadu`. The `state` filter's value. Must match `stateSlug` in the
  * listing repository's SQL; the catalog repository test holds the two together.
  */

@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { asc, desc, eq, sql } from 'drizzle-orm';
+import { asc, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { banks, categories, cities, listings } from '@/db/schema';
 import { stateSlug, type BankFacet, type CategoryFacet, type CityFacet, type LocationIndex, type StateFacet } from '@/domain/listing';
@@ -125,4 +125,37 @@ export async function findLocationIndex(): Promise<LocationIndex> {
   }
 
   return { states: [...states.values()], cities: rows };
+}
+
+/**
+ * Recount the denormalised `listing_count` on cities, banks and categories from the
+ * published listings they hold, under the same `publicScope()` every public read uses.
+ *
+ * Exact, unlike the seed's `greatest(...)`, which keeps the demo's flattering figures:
+ * this is what a scheduled job runs against real data. Only rows whose count changed are
+ * written, so a run over a quiet catalogue touches nothing.
+ */
+export async function refreshListingCounters(): Promise<{ cities: number; banks: number; categories: number }> {
+  const live = (column: typeof listings.cityId | typeof listings.bankId | typeof listings.categoryId, id: SQL) =>
+    sql<number>`(select count(*)::int from ${listings} where ${column} = ${id} and ${publicScope()})`;
+
+  const [cityRows, bankRows, categoryRows] = await Promise.all([
+    db
+      .update(cities)
+      .set({ listingCount: live(listings.cityId, sql`${cities.id}`) })
+      .where(sql`${cities.listingCount} is distinct from ${live(listings.cityId, sql`${cities.id}`)}`)
+      .returning({ id: cities.id }),
+    db
+      .update(banks)
+      .set({ listingCount: live(listings.bankId, sql`${banks.id}`) })
+      .where(sql`${banks.listingCount} is distinct from ${live(listings.bankId, sql`${banks.id}`)}`)
+      .returning({ id: banks.id }),
+    db
+      .update(categories)
+      .set({ listingCount: live(listings.categoryId, sql`${categories.id}`) })
+      .where(sql`${categories.listingCount} is distinct from ${live(listings.categoryId, sql`${categories.id}`)}`)
+      .returning({ id: categories.id }),
+  ]);
+
+  return { cities: cityRows.length, banks: bankRows.length, categories: categoryRows.length };
 }
