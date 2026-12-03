@@ -1,9 +1,9 @@
 import 'server-only';
 
 import type { Article, ArticleCard } from '@/domain/listing';
-import { findArticle, findPublishedArticles } from '@/server/repositories/listing-repository';
+import { findArticle, findPublishedArticles } from '@/server/repositories/content-repository';
 
-/** The news section. Articles are written in the database; there is no editor yet. */
+/** The public news section. Written in `/admin/articles`. */
 export function getArticles(): Promise<ArticleCard[]> {
   return findPublishedArticles(48);
 }

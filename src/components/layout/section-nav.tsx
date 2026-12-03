@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bell, Building2, Gavel, Heart, LayoutDashboard, Mail, MapPin, Search, Settings, Users, type LucideIcon } from 'lucide-react';
+import { Bell, Briefcase, Building2, FileUser, Gavel, Heart, LayoutDashboard, Mail, MapPin, Newspaper, Search, Settings, Users, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 /** Defined here because icons are components, which a Server Component cannot pass down. */
@@ -13,6 +13,9 @@ const SECTIONS = {
     { href: '/admin/banks', label: 'Banks', icon: Building2 },
     { href: '/admin/locations', label: 'Locations', icon: MapPin },
     { href: '/admin/users', label: 'Users', icon: Users },
+    { href: '/admin/articles', label: 'Articles', icon: Newspaper },
+    { href: '/admin/jobs', label: 'Jobs', icon: Briefcase },
+    { href: '/admin/applications', label: 'Applications', icon: FileUser },
     { href: '/admin/notifications', label: 'Emails', icon: Mail },
   ],
   account: [
@@ -20,6 +23,7 @@ const SECTIONS = {
     { href: '/account/saved-properties', label: 'Saved properties', icon: Heart },
     { href: '/account/saved-searches', label: 'Saved searches', icon: Search },
     { href: '/account/notifications', label: 'Email alerts', icon: Bell },
+    { href: '/account/applications', label: 'Job applications', icon: Briefcase },
     { href: '/account/settings', label: 'Settings', icon: Settings },
   ],
 } satisfies Record<string, Array<{ href: string; label: string; icon: LucideIcon }>>;

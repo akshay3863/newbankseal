@@ -7,7 +7,7 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { hashPassword } from '@/server/security/password';
 import * as schema from './schema';
-import { auctions, listings, notificationPreferences, savedSearches, users, watchlistItems } from './schema';
+import { auctions, files, jobApplications, jobs, listings, notificationPreferences, savedSearches, users, watchlistItems } from './schema';
 import { insertSeedData } from './seed-run';
 import { demoNoticeUrl } from './seed-data';
 
@@ -23,6 +23,8 @@ import { demoNoticeUrl } from './seed-data';
 const DEMO_PASSWORD = 'bank-seal-demo';
 const DEMO_ADMIN = 'admin@demo.example';
 const DEMO_USER = 'buyer@demo.example';
+
+const DEMO_CV = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj trailer<</Root 1 0 R>>\n%%EOF');
 
 const DAY = 86_400_000;
 const daysFromNow = (days: number) => new Date(Date.now() + days * DAY);
@@ -86,5 +88,21 @@ async function addDemoStates(db: ReturnType<typeof drizzle<typeof schema>>): Pro
     filters: { city: 'pune', maxReserveInr: 4_000_000 },
     frequency: 'daily',
     alertsEnabled: true,
+  });
+
+  const [job] = await db.select({ id: jobs.id }).from(jobs).orderBy(jobs.slug).limit(1);
+  if (!job) return;
+  const [resume] = await db
+    .insert(files)
+    .values({ ownerId: buyer.id, name: 'demo-cv.pdf', contentType: 'application/pdf', isPrivate: true, size: DEMO_CV.length, data: DEMO_CV })
+    .returning({ id: files.id });
+  await db.insert(jobApplications).values({
+    jobId: job.id,
+    userId: buyer.id,
+    fullName: 'Demo Buyer',
+    email: DEMO_USER,
+    phone: '+919800000000',
+    message: 'I have read auction notices for two years and would like to do it for a living.',
+    resumeId: resume?.id,
   });
 }

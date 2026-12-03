@@ -54,6 +54,10 @@ npm run admin:create   # first super admin; writes to the database in .env.local
   never `toLocale*` at a call site — the host's zone is UTC in production.
 - **An auction's state is derived, not stored.** Use `deriveAuctionStatus` from
   `src/domain/auction.ts`. ENDED means the clock ran out, never that the asset sold.
+- **Articles and jobs are stored as a tree, never as HTML** (`src/domain/rich-text.ts`). A new kind of content needs adding
+  to `RICH_NODE_TYPES`, `richTextSchema`, `RichTextView` and the editor.
+- **Uploads go through `defineRoute`'s `upload` option**, which checks a file by its first bytes. CVs are private:
+  serve files only through `openFile`.
 - **No raw hex in components.** Add a token to `@theme` in `src/app/globals.css`.
 - **Type and spacing come from the scale, not from the call site.** Both live in
   `@theme` and both are fluid, interpolating between a 375px and a 1280px viewport, so

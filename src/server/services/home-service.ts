@@ -10,9 +10,9 @@ import {
   findPopularCities,
   findStateFacets,
 } from '@/server/repositories/catalog-repository';
+import { findPublishedArticles } from '@/server/repositories/content-repository';
 import {
   findFeaturedListings,
-  findPublishedArticles,
   findRecentListings,
 } from '@/server/repositories/listing-repository';
 

@@ -1,7 +1,8 @@
 import { asc, eq } from 'drizzle-orm';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
+import { fromPlainText } from '@/domain/rich-text';
 import type * as schema from './schema';
-import { articles, auctions, banks, categories, cities, listingImages, listings } from './schema';
+import { articles, auctions, banks, categories, cities, jobs, listingImages, listings } from './schema';
 import {
   buildSeedArticles,
   buildSeedListings,
@@ -10,6 +11,7 @@ import {
   SEED_BANKS,
   SEED_CATEGORIES,
   SEED_CITIES,
+  SEED_JOBS,
 } from './seed-data';
 
 /** Rupees to paise. Money is stored as an integer so it cannot drift. */
@@ -164,7 +166,8 @@ export async function insertSeedData(db: SeedTarget): Promise<void> {
         slug: article.slug,
         title: article.title,
         excerpt: article.excerpt,
-        body: article.body,
+        content: fromPlainText(article.body),
+        isDemo: true,
         coverImageUrl: article.coverImageUrl,
         readMinutes: article.readMinutes,
         publishedAt: new Date(article.publishedAt),
@@ -174,11 +177,27 @@ export async function insertSeedData(db: SeedTarget): Promise<void> {
         set: {
           title: article.title,
           excerpt: article.excerpt,
-          body: article.body,
+          content: fromPlainText(article.body),
+          isDemo: true,
           coverImageUrl: article.coverImageUrl,
           publishedAt: new Date(article.publishedAt),
         },
       });
+  }
+
+  console.log('Seeding jobs…');
+  for (const { body, salaryMinInr, salaryMaxInr, ...job } of SEED_JOBS) {
+    const values = {
+      ...job,
+      content: fromPlainText(body),
+      salaryMinPaise: toPaise(salaryMinInr),
+      salaryMaxPaise: toPaise(salaryMaxInr),
+      isDemo: true,
+    };
+    await db
+      .insert(jobs)
+      .values({ ...values, publishedAt: new Date() })
+      .onConflictDoUpdate({ target: jobs.slug, set: values });
   }
 
   console.log('Seed complete.');

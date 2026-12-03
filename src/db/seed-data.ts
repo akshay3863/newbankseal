@@ -334,9 +334,7 @@ export function buildSeedArticles(now = new Date()): SeedArticle[] {
       title: 'The Ultimate Checklist for Selling Your Home Faster',
       excerpt:
         'From paperwork to presentation — the steps that consistently shorten time-to-sale in a bank auction context.',
-      body: `Demonstration article.
-
-Gather the paperwork first: the title deed, the latest tax receipts, the society's no-objection certificate and any loan closure letter. Missing papers delay more sales than price does.
+      body: `Gather the paperwork first: the title deed, the latest tax receipts, the society's no-objection certificate and any loan closure letter. Missing papers delay more sales than price does.
 
 Fix what a visitor notices in the first minute. A clean entrance, working lights and a fresh coat of paint cost little beside the offers they change.
 
@@ -348,9 +346,7 @@ Price from recent sales nearby rather than from hope, and decide in advance the 
       title: "Short-Term Rentals vs. Long-Term Leases: Which One's Right for You?",
       excerpt:
         'Yield, vacancy risk and management overhead compared, so you can pick a strategy before you bid, not after.',
-      body: `Demonstration article.
-
-A long lease is steady: one tenant, one agreement and few empty months. Short stays can earn more per night, but cleaning, furnishing and empty weeks come out of that.
+      body: `A long lease is steady: one tenant, one agreement and few empty months. Short stays can earn more per night, but cleaning, furnishing and empty weeks come out of that.
 
 Check the rules before you choose. Many housing societies limit short stays, and some cities ask for registration.
 
@@ -362,9 +358,7 @@ Work out both on a full year, with a month or two empty, and compare what is lef
       title: 'Luxury Living Trends: What Buyers Really Want',
       excerpt:
         'The amenities and layouts driving premium resale values, and what that means for reserve-price negotiation.',
-      body: `Demonstration article.
-
-Buyers at the top of the market ask about light, storage and quiet before they ask about marble. A good layout outlasts any finish.
+      body: `Buyers at the top of the market ask about light, storage and quiet before they ask about marble. A good layout outlasts any finish.
 
 Running costs matter too. Maintenance charges, parking and power back-up are part of the price, whether or not they are in the brochure.
 
@@ -401,3 +395,55 @@ export function slugify(value: string): string {
     .replace(/[\s_]+/g, '-')
     .replace(/-+/g, '-');
 }
+
+/** Dummy jobs. Marked as such, so search engines never list them. */
+export const SEED_JOBS = [
+  {
+    slug: 'auction-research-associate',
+    title: 'Auction Research Associate',
+    summary: 'Check bank auction notices and keep our listings accurate. A good first job for a careful reader.',
+    city: 'Pune',
+    state: 'Maharashtra',
+    employmentType: 'full_time',
+    workplace: 'onsite',
+    salaryMinInr: 360_000,
+    salaryMaxInr: 480_000,
+    body: `You will read auction notices from banks across India and turn them into clear listings.
+
+You will check dates, reserve prices and EMD terms, and correct a listing the same day a bank changes its notice.
+
+We are looking for someone who reads carefully, writes plain English, and can also read Hindi or Marathi.`,
+  },
+  {
+    slug: 'customer-support-executive',
+    title: 'Customer Support Executive',
+    summary: 'Help buyers understand EMD, possession and auction dates, by phone and email.',
+    city: 'Mumbai',
+    state: 'Maharashtra',
+    employmentType: 'full_time',
+    workplace: 'hybrid',
+    salaryMinInr: 300_000,
+    salaryMaxInr: 420_000,
+    body: `You will answer questions from people buying at a bank auction, often for the first time.
+
+Most questions are about deposits, documents and dates. You will learn all of it in your first month.
+
+You need a patient phone manner, good written English and Hindi, and at least a year in a customer-facing job.`,
+  },
+  {
+    slug: 'frontend-engineer',
+    title: 'Frontend Engineer',
+    summary: 'Build the pages people use to find and follow auctions, with React and TypeScript.',
+    city: 'Bengaluru',
+    state: 'Karnataka',
+    employmentType: 'contract',
+    workplace: 'remote',
+    salaryMinInr: 1_400_000,
+    salaryMaxInr: 2_000_000,
+    body: `You will work on search, listings and accounts, from the first sketch to the live page.
+
+We care about pages that load fast on a cheap phone and work with a keyboard and a screen reader.
+
+You should have built and looked after a public website in React and TypeScript.`,
+  },
+] as const;

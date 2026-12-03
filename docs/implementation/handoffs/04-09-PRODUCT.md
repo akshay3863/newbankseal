@@ -45,3 +45,11 @@ These need accounts we did not use. Their logic is tested against stand-ins.
 - Signing up with a registered address is refused, which reveals that it is registered. Fixing that means confirming
   the email before the first sign-in.
 - Not built, all optional in the docs: CSV import, bulk publish, in-app notifications.
+
+## Blog and jobs (added 2026-12-03)
+
+- Admins write articles and jobs in `/admin/articles` and `/admin/jobs`, and answer applicants in `/admin/applications`.
+- People apply at `/careers/<job>` and follow their applications in `/account/applications`. One application per job.
+- A job with applications cannot be deleted, only unpublished.
+- Applicants are not emailed when their status changes.
+- Migration 0005 is needed.

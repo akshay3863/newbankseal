@@ -1,7 +1,7 @@
 import { expect, test } from './helpers';
 
 /** Linked from the footer, but waiting for the owner's own details. Remove each as it is built. */
-const NOT_WRITTEN_YET = ['/about', '/careers', '/case-studies', '/contact'];
+const NOT_WRITTEN_YET = ['/about', '/case-studies', '/contact'];
 
 test('every internal link leads somewhere, and no two pages share a title', async ({ page }) => {
   test.setTimeout(300_000);

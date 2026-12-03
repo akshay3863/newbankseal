@@ -10,7 +10,8 @@ import {
   findInventoryFacts,
   findLocationIndex,
 } from '@/server/repositories/catalog-repository';
-import { findPublishedArticles, findSitemapListings, searchListings } from '@/server/repositories/listing-repository';
+import { findOpenJobs, findPublishedArticles } from '@/server/repositories/content-repository';
+import { findSitemapListings, searchListings } from '@/server/repositories/listing-repository';
 
 /**
  * Public reference data behind the filters — `GET /api/banks` and `GET /api/locations`.
@@ -72,16 +73,18 @@ export async function getCityPage(
  */
 export const getSitemapData = unstable_cache(
   async () => {
-    const [listings, banks, locations, articles] = await Promise.all([
+    const [listings, banks, locations, articles, jobs] = await Promise.all([
       findSitemapListings(),
       findBanks(100),
       findLocationIndex(),
       findPublishedArticles(50, { forSearchEngines: true }),
+      findOpenJobs({ forSearchEngines: true }),
     ]);
     return {
       listings,
       banks: banks.filter((bank) => bank.listingCount > 0).map((bank) => bank.slug),
       cities: locations.cities.map((city) => city.slug),
+      jobs: jobs.map((job) => job.slug),
       articles: articles.map(({ slug, publishedAt }) => ({ slug, publishedAt })),
     };
   },

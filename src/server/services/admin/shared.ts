@@ -48,7 +48,7 @@ export function auditAdmin(
  * Next request (a script, a test) there is no cache to drop, and the write has already
  * committed, so that is logged, not thrown.
  */
-export function invalidatePublicCache(...tags: Array<'listings' | 'catalog'>): void {
+export function invalidatePublicCache(...tags: Array<'listings' | 'catalog' | 'articles'>): void {
   for (const tag of tags) {
     try {
       revalidateTag(tag);

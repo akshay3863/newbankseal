@@ -7,3 +7,4 @@ export * from './audit';
 export * from './auctions';
 export * from './account';
 export * from './notifications';
+export * from './content';

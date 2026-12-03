@@ -31,6 +31,7 @@ export const privacyPolicy: LegalDocument = {
             'Account details: your name, email address, mobile number and a hashed version of your password.',
             'Preferences: the cities, banks and asset types you follow, saved searches and saved listings.',
             'Subscription records: the plan you chose, its dates and a payment reference from our payment partner. We never see or store your full card or bank details.',
+            'Job applications: your CV, contact details and anything you write to us when you apply for a job. Only our hiring team can see them.',
             'Usage data: pages viewed, searches made, approximate location derived from your IP address, and device and browser type.',
             'Communications: messages you send to our support team and questions you ask about a listing.',
           ],

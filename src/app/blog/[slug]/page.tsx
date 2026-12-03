@@ -3,10 +3,13 @@ import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { Breadcrumb } from '@/components/ui/breadcrumb';
+import { Button } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
-import { DEMO_ARTICLE_PREFIX } from '@/domain/listing';
+import { RichTextView } from '@/components/ui/rich-text-view';
+import { clientEnv } from '@/lib/env';
 import { formatDate } from '@/lib/format';
 import { breadcrumbList, JsonLd } from '@/lib/seo/structured-data';
+import { siteConfig } from '@/lib/site-config';
 import { getArticle } from '@/server/services/article-service';
 
 export const dynamic = 'force-dynamic';
@@ -20,24 +23,44 @@ const load = cache(getArticle);
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const article = await load((await params).slug);
   if (!article) return { title: 'Article not found' };
-  const worthIndexing = article.body && !article.body.startsWith(DEMO_ARTICLE_PREFIX);
+  const title = article.seoTitle ?? article.title;
+  const description = article.seoDescription ?? article.excerpt ?? undefined;
   return {
-    title: article.title,
-    description: article.excerpt ?? undefined,
+    title,
+    description,
     alternates: { canonical: `/blog/${article.slug}` },
-    openGraph: { type: 'article', title: article.title, images: article.coverImageUrl ? [article.coverImageUrl] : undefined },
-    ...(worthIndexing ? {} : { robots: { index: false, follow: true } }),
+    openGraph: { type: 'article', title, description, url: `/blog/${article.slug}`, images: article.coverImageUrl ? [article.coverImageUrl] : undefined },
+    ...(article.content && !article.isDemo ? {} : { robots: { index: false, follow: true } }),
   };
 }
 
 export default async function ArticlePage({ params }: Props) {
   const article = await load((await params).slug);
   if (!article) notFound();
+  const path = `/blog/${article.slug}`;
+  const absolute = (value: string) => new URL(value, clientEnv.NEXT_PUBLIC_APP_URL).toString();
   const trail = [{ label: 'Home', href: '/' }, { label: 'News and guides', href: '/blog' }, { label: article.title }];
 
   return (
     <Container className="py-block">
-      <JsonLd data={breadcrumbList(trail, `/blog/${article.slug}`)} />
+      <JsonLd
+        data={{
+          '@graph': [
+            breadcrumbList(trail, path),
+            {
+              '@type': 'BlogPosting',
+              headline: article.title,
+              description: article.excerpt,
+              datePublished: article.publishedAt,
+              dateModified: article.updatedAt,
+              mainEntityOfPage: absolute(path),
+              ...(article.coverImageUrl ? { image: [absolute(article.coverImageUrl)] } : {}),
+              author: { '@type': 'Organization', name: siteConfig.name, url: clientEnv.NEXT_PUBLIC_APP_URL },
+              publisher: { '@type': 'Organization', name: siteConfig.name, logo: absolute('/icon.png') },
+            },
+          ],
+        }}
+      />
       <Breadcrumb items={trail} />
       <article className="mx-auto mt-block max-w-2xl">
         <h1 className="font-display text-h2 font-extrabold text-ink-900">{article.title}</h1>
@@ -50,11 +73,14 @@ export default async function ArticlePage({ params }: Props) {
             <Image src={article.coverImageUrl} alt="" fill priority sizes="(min-width: 768px) 42rem, 100vw" className="object-cover" />
           </div>
         ) : null}
-        <div className="mt-block space-y-4 text-body leading-relaxed text-ink-700">
-          {(article.body ?? article.excerpt ?? '').split(/\n\s*\n/).map((paragraph, index) => (
-            <p key={index}>{paragraph}</p>
-          ))}
+        <div className="mt-block">
+          {article.content ? <RichTextView content={article.content} /> : <p className="text-body text-ink-700">{article.excerpt}</p>}
         </div>
+        {article.attachment ? (
+          <Button asChild variant="soft" className="mt-block">
+            <a href={`/files/${article.attachment.id}`}>Download {article.attachment.name}</a>
+          </Button>
+        ) : null}
       </article>
     </Container>
   );

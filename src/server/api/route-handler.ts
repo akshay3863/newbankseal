@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { ApiFailure, ApiSuccess, PaginatedResult } from '@/domain/api';
 import {
   AppError,
+  badRequest,
   invalidQuery,
   notFound,
   toPublicError,
@@ -12,6 +13,7 @@ import {
   validationFailed,
   type PublicError,
 } from '@/lib/errors';
+import { detectFileType, MAX_FILE_BYTES } from '@/lib/file-types';
 import { logger } from '@/lib/logger';
 import { getCronSecret, getServerEnv } from '@/lib/env';
 import { CSRF_HEADER } from '@/lib/csrf-constants';
@@ -83,6 +85,19 @@ interface RouteOptions<TBody extends Schema, TQuery extends Schema, TParams exte
   /** Skip CSRF verification. Only valid for endpoints that cannot mutate state. */
   skipCsrf?: boolean;
   access?: RouteAccess;
+  /** The largest JSON body accepted, for long documents. Defaults to 64 KB. */
+  maxBodyBytes?: number;
+  /**
+   * The body is one file of one of these types, recognised by its contents. Use instead of
+   * `schema`; the handler gets it as `file`. Only for routes with a `permission`.
+   */
+  upload?: { types: readonly string[] };
+}
+
+export interface UploadedFile {
+  name: string;
+  type: string;
+  data: Buffer;
 }
 
 export interface Responder {
@@ -104,6 +119,8 @@ interface HandlerContext<TBody, TQuery, TParams> {
   requestContext: RequestContext;
   /** The exact request body. Set only on `webhook` routes, whose signature covers it. */
   rawBody: string | null;
+  /** Set only on `upload` routes. */
+  file: UploadedFile | null;
   respond: Responder;
 }
 
@@ -171,9 +188,11 @@ export function defineRoute<
       // After authorization, so an unauthenticated caller cannot probe which ids exist.
       const params = (options.params ? await parseParams(context, options.params) : undefined) as Inferred<TParams>;
       const query = (options.query ? parseQuery(request, options.query) : undefined) as Inferred<TQuery>;
-      const body = (options.schema ? await parseBody(request, options.schema, rawBody) : undefined) as Inferred<TBody>;
+      const body = (options.schema ? await parseBody(request, options.schema, rawBody, options.maxBodyBytes) : undefined) as Inferred<TBody>;
 
-      const response = await handler({ request, body, query, params, session, requestContext, rawBody, respond });
+      const file = options.upload ? await readUpload(request, options.upload.types) : null;
+
+      const response = await handler({ request, body, query, params, session, requestContext, rawBody, file, respond });
       for (const [key, value] of Object.entries(limitHeaders)) response.headers.set(key, value);
       return response;
     } catch (error) {
@@ -253,18 +272,18 @@ async function assertWebhookSignature(
   }
 }
 
-function assertDeclaredLength(request: NextRequest): void {
+function assertDeclaredLength(request: NextRequest, limit = MAX_BODY_BYTES): void {
   const contentLength = Number(request.headers.get('content-length') ?? '0');
-  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+  if (Number.isFinite(contentLength) && contentLength > limit) {
     throw new AppError('BAD_REQUEST', 'Request body is too large.', { expose: true });
   }
 }
 
-async function readBodyText(request: NextRequest): Promise<string> {
-  assertDeclaredLength(request);
+async function readBodyText(request: NextRequest, limit = MAX_BODY_BYTES): Promise<string> {
+  assertDeclaredLength(request, limit);
   const text = await request.text();
   // Guard again after reading: content-length is client-supplied and can lie.
-  if (text.length > MAX_BODY_BYTES) {
+  if (text.length > limit) {
     throw new AppError('BAD_REQUEST', 'Request body is too large.', { expose: true });
   }
   return text;
@@ -274,9 +293,10 @@ async function parseBody<TSchema extends z.ZodTypeAny>(
   request: NextRequest,
   schema: TSchema,
   rawBody: string | null,
+  maxBytes?: number,
 ): Promise<z.infer<TSchema>> {
   if (rawBody === null) {
-    assertDeclaredLength(request);
+    assertDeclaredLength(request, maxBytes);
     const contentType = request.headers.get('content-type') ?? '';
     if (!contentType.includes('application/json')) {
       throw new AppError('BAD_REQUEST', 'Expected a JSON request body.', { expose: true });
@@ -284,7 +304,7 @@ async function parseBody<TSchema extends z.ZodTypeAny>(
   }
   // A webhook body was already read for its signature. Providers disagree on its
   // content type (SNS sends text/plain), so it is not enforced there.
-  const text = rawBody ?? (await readBodyText(request));
+  const text = rawBody ?? (await readBodyText(request, maxBytes));
 
   let raw: unknown;
   try {
@@ -301,6 +321,25 @@ async function parseBody<TSchema extends z.ZodTypeAny>(
   }
 
   return parsed.data;
+}
+
+async function readUpload(request: NextRequest, types: readonly string[]): Promise<UploadedFile> {
+  assertDeclaredLength(request, MAX_FILE_BYTES);
+  const data = Buffer.from(await request.arrayBuffer());
+  if (data.length > MAX_FILE_BYTES) throw badRequest('Use a file of up to 4 MB.');
+
+  const type = detectFileType(data);
+  if (!type || !types.includes(type)) {
+    throw badRequest(types.length === 1 ? 'Use a PDF file.' : 'Use a JPEG, PNG or WebP image, or a PDF.');
+  }
+  // The name is shown and offered for download, never used as a path.
+  let name = '';
+  try {
+    name = decodeURIComponent(request.headers.get('x-file-name') ?? '');
+  } catch {
+    // Not a name we can read; the default below will do.
+  }
+  return { name: name.replace(/[^\p{L}\p{N} ._()-]/gu, '').slice(-150) || 'file', type, data };
 }
 
 async function parseParams<TSchema extends z.ZodTypeAny>(context: unknown, schema: TSchema): Promise<z.infer<TSchema>> {

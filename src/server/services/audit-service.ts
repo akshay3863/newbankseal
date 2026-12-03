@@ -46,6 +46,12 @@ export type AuditAction =
   | 'bank.updated'
   | 'location.created'
   | 'location.updated'
+  | 'article.saved'
+  | 'article.deleted'
+  | 'job.saved'
+  | 'job.deleted'
+  | 'application.submitted'
+  | 'application.updated'
   | 'enquiry.created'
   /** First super admin created by the provisioning CLI (03). */
   | 'admin.provisioned'

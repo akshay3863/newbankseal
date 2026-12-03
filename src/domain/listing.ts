@@ -12,6 +12,8 @@
 
 import type { PaginatedResult } from './api';
 import type { AuctionEvent, AuctionStatus } from './auction';
+import type { FileLink } from './job';
+import type { RichNode } from './rich-text';
 
 export type AssetType = 'residential' | 'commercial' | 'industrial' | 'vehicle' | 'machinery' | 'gold' | 'land';
 
@@ -135,11 +137,10 @@ export interface InventoryFacts {
 }
 
 /**
- * Seeded listings and articles are marked with these (ADR §6). Search engines are kept away
- * from both, so demonstration data on a public site is never presented as a real auction.
+ * Marks seeded listings (ADR §6). Search engines are kept away from them, so demonstration
+ * data on a public site is never presented as a real auction.
  */
 export const DEMO_REFERENCE_PREFIX = 'DEMO-';
-export const DEMO_ARTICLE_PREFIX = 'Demonstration article';
 
 /** Listings per state, for the homepage coverage map. `name` matches the map's state names. */
 export interface StateFacet {
@@ -233,8 +234,13 @@ export interface CategoryFacet {
 }
 
 export interface Article extends ArticleCard {
-  /** Plain text; a blank line starts a new paragraph. */
-  body: string | null;
+  content: RichNode | null;
+  /** A PDF to download. */
+  attachment: FileLink | null;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  isDemo: boolean;
+  updatedAt: string;
 }
 
 export interface ArticleCard {

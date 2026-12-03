@@ -27,4 +27,9 @@ export const ACTIVITY_LABEL: Record<string, string> = {
   'bank.updated': 'Edited a bank',
   'location.created': 'Added a city',
   'location.updated': 'Edited a city',
+  'article.saved': 'Saved an article',
+  'article.deleted': 'Deleted an article',
+  'job.saved': 'Saved a job',
+  'job.deleted': 'Deleted a job',
+  'application.updated': 'Answered a job application',
 };

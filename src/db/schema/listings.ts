@@ -6,6 +6,7 @@ import {
   numeric,
   index,
   integer,
+  jsonb,
   pgTable,
   smallint,
   text,
@@ -14,7 +15,9 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
+import type { RichNode } from '@/domain/rich-text';
 import { banks, categories, cities } from './catalog';
+import { files } from './content';
 import {
   areaUnitEnum,
   nearbyCategoryEnum,
@@ -256,8 +259,18 @@ export const articles = pgTable(
     slug: varchar('slug', { length: 200 }).notNull(),
     title: varchar('title', { length: 200 }).notNull(),
     excerpt: varchar('excerpt', { length: 400 }),
+    /** @deprecated Replaced by `content`. */
     body: text('body'),
+    content: jsonb('content').$type<RichNode>(),
+    /** An uploaded file's path (`/files/…`), or a stock photograph in dummy data. */
     coverImageUrl: varchar('cover_image_url', { length: 500 }),
+    attachmentId: uuid('attachment_id').references(() => files.id, { onDelete: 'set null' }),
+    /** What search engines show. Empty: the title and excerpt. */
+    seoTitle: varchar('seo_title', { length: 70 }),
+    seoDescription: varchar('seo_description', { length: 170 }),
+    /** Dummy data, kept out of search engines. */
+    isDemo: boolean('is_demo').notNull().default(false),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
     readMinutes: smallint('read_minutes').notNull().default(4),
     publishedAt: timestamp('published_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

@@ -3,7 +3,6 @@ import 'server-only';
 import { and, asc, desc, eq, gt, gte, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db/client';
 import {
-  articles,
   auctions,
   banks,
   categories,
@@ -17,10 +16,7 @@ import {
 import { MAX_PAGE, MAX_PER_PAGE, type PaginatedResult } from '@/domain/api';
 import { deriveAuctionStatus, selectDisplayAuction, type AuctionEvent, type AuctionStatus } from '@/domain/auction';
 import {
-  DEMO_ARTICLE_PREFIX,
   DEMO_REFERENCE_PREFIX,
-  type Article,
-  type ArticleCard,
   type AssetType,
   type ListingCard,
   type ListingDetail,
@@ -207,48 +203,6 @@ export async function findFeaturedListings(limit = 12, now = new Date()): Promis
     .orderBy(desc(listings.publishedAt), asc(listings.id))
     .limit(clampLimit(limit));
   return rows.map((row) => toCard(row as CardRow));
-}
-
-/** `forSearchEngines` leaves out articles with nothing to read, and demonstration ones. */
-export async function findPublishedArticles(limit = 6, { forSearchEngines = false } = {}): Promise<ArticleCard[]> {
-  const rows = await db
-    .select({
-      slug: articles.slug,
-      title: articles.title,
-      excerpt: articles.excerpt,
-      coverImageUrl: articles.coverImageUrl,
-      readMinutes: articles.readMinutes,
-      publishedAt: articles.publishedAt,
-    })
-    .from(articles)
-    .where(
-      and(
-        sql`${articles.publishedAt} <= now()`,
-        forSearchEngines ? sql`${articles.body} not like ${`${DEMO_ARTICLE_PREFIX}%`}` : undefined,
-      ),
-    )
-    .orderBy(desc(articles.publishedAt))
-    .limit(clampLimit(limit));
-
-  return rows.map((row) => ({
-    slug: row.slug,
-    title: row.title,
-    excerpt: row.excerpt,
-    coverImageUrl: row.coverImageUrl,
-    readMinutes: row.readMinutes,
-    publishedAt: row.publishedAt?.toISOString() ?? null,
-  }));
-}
-
-export async function findArticle(slug: string): Promise<Article | null> {
-  const [row] = await db
-    .select()
-    .from(articles)
-    .where(and(eq(articles.slug, slug), sql`${articles.publishedAt} <= now()`))
-    .limit(1);
-  if (!row) return null;
-  const { title, excerpt, coverImageUrl, readMinutes, body, publishedAt } = row;
-  return { slug, title, excerpt, coverImageUrl, readMinutes, body, publishedAt: publishedAt?.toISOString() ?? null };
 }
 
 /**

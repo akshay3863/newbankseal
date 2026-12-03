@@ -95,6 +95,8 @@ export const RATE_LIMITS = {
    * wasted work rather than guessing, and must not block people sharing an address.
    */
   emailedToken: { name: 'emailed-token', limit: 30, windowMs: 15 * 60_000 },
+  /** Each one is stored, up to 4 MB. */
+  resumeUpload: { name: 'resume-upload', limit: 20, windowMs: 60 * 60_000 },
   enquiry: { name: 'enquiry', limit: 10, windowMs: 60 * 60_000 },
   search: { name: 'search', limit: 60, windowMs: 60_000 },
   // Matches the quota the listing assistant shows the visitor.
