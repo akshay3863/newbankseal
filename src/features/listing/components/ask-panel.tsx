@@ -118,7 +118,7 @@ export function AskPanel({
       ) : null}
 
       <form
-        onSubmit={(event) => {
+        method="post" onSubmit={(event) => {
           event.preventDefault();
           void ask(draft);
         }}

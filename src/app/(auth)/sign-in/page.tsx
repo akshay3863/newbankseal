@@ -18,7 +18,7 @@ export default async function SignInPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   // Already signed in — no reason to show the form again.
-  if (await getCurrentSession()) redirect('/dashboard');
+  if (await getCurrentSession()) redirect('/account');
 
   const params = await searchParams;
   const rawNext = typeof params.next === 'string' ? params.next : undefined;

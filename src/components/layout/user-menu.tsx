@@ -1,18 +1,16 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ChevronDown, LogOut, Heart, LayoutDashboard } from 'lucide-react';
+import { ChevronDown, LogOut, Heart, LayoutDashboard, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { apiFetch } from '@/lib/csrf-client';
 import { cn } from '@/lib/cn';
 
 /** Account dropdown for signed-in users. */
-export function UserMenu({ name, email, role }: { name: string; email: string; role: string }) {
+export function UserMenu({ name, email, canAdmin }: { name: string; email: string; canAdmin: boolean }) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const containerRef = useRef<HTMLDivElement>(null);
-  const router = useRouter();
 
   useEffect(() => {
     if (!open) return;
@@ -35,10 +33,9 @@ export function UserMenu({ name, email, role }: { name: string; email: string; r
   const signOut = () => {
     startTransition(async () => {
       await apiFetch('/api/auth/sign-out', { method: 'POST' });
-      setOpen(false);
-      // Refresh clears every Server Component cache entry that embedded the session.
-      router.refresh();
-      router.push('/');
+      // A full load, not a client navigation: the root layout holds this menu and the
+      // user's saved listings, and the router would keep both.
+      window.location.assign('/');
     });
   };
 
@@ -72,14 +69,14 @@ export function UserMenu({ name, email, role }: { name: string; email: string; r
           <div className="border-b border-border-subtle px-4 py-3">
             <p className="truncate text-sm font-semibold text-ink-900">{name}</p>
             <p className="truncate text-xs text-ink-500">{email}</p>
-            <p className="mt-1 text-2xs font-medium tracking-wide text-brand-600 uppercase">
-              {role.replace('_', ' ')}
-            </p>
           </div>
 
           <div className="p-1.5">
-            <MenuLink href="/dashboard" icon={LayoutDashboard} label="Dashboard" onNavigate={() => setOpen(false)} />
-            <MenuLink href="/watchlist" icon={Heart} label="Watchlist" onNavigate={() => setOpen(false)} />
+            <MenuLink href="/account" icon={UserRound} label="My account" onNavigate={() => setOpen(false)} />
+            <MenuLink href="/account/saved-properties" icon={Heart} label="Saved properties" onNavigate={() => setOpen(false)} />
+            {canAdmin ? (
+              <MenuLink href="/admin" icon={LayoutDashboard} label="Admin" onNavigate={() => setOpen(false)} />
+            ) : null}
           </div>
 
           <div className="border-t border-border-subtle p-1.5">

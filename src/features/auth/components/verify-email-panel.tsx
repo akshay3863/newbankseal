@@ -64,7 +64,7 @@ export function VerifyEmailPanel({ signedIn, verified }: { signedIn: boolean; ve
       <div role="status">
         <AuthHeading title="Email confirmed">Thank you. Your email address is confirmed.</AuthHeading>
         <Button asChild size="lg" className="w-full">
-          <Link href={signedIn ? '/dashboard' : '/sign-in'}>{signedIn ? 'Go to your dashboard' : 'Sign in'}</Link>
+          <Link href={signedIn ? '/account' : '/sign-in'}>{signedIn ? 'Go to your account' : 'Sign in'}</Link>
         </Button>
       </div>
     );

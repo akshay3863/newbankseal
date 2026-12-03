@@ -92,6 +92,17 @@ describe('protected pages', () => {
   });
 });
 
+describe('forms', () => {
+  it('that are submitted by script never fall back to GET', () => {
+    // Pressed before the page's script has loaded, a form submits by itself. The default
+    // method would put its fields — a password, say — in the URL and the server's logs.
+    const leaky = ['app', 'components', 'features']
+      .flatMap((dir) => filesUnder(dir, (path) => path.endsWith('.tsx')))
+      .filter((path) => [...source(path).matchAll(/<form\b[^>]*onSubmit=/g)].some((match) => !match[0].includes('method="post"')));
+    expect(leaky).toEqual([]);
+  });
+});
+
 describe('auth pages', () => {
   it('all render without the site header and footer', () => {
     // The (auth) layout fills the viewport. A page missing from the list would render

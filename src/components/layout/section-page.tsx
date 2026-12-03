@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-/** Title row and body shared by every admin page. */
-export function AdminPage({
+/** Title row and body shared by the admin and account pages. */
+export function SectionPage({
   title,
   description,
   action,

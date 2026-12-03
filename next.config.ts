@@ -88,6 +88,14 @@ const nextConfig: NextConfig = {
     ],
   },
 
+  async redirects() {
+    // Earlier addresses of the account area (ADR D2).
+    return [
+      { source: '/dashboard', destination: '/account', permanent: false },
+      { source: '/watchlist', destination: '/account/saved-properties', permanent: false },
+    ];
+  },
+
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },

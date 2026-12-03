@@ -86,7 +86,7 @@ export function ResetPasswordForm() {
       <AuthHeading title="Choose a new password">This signs you out on every device.</AuthHeading>
       <FormAlert message={formError} />
 
-      <form onSubmit={onSubmit} noValidate className="space-y-5">
+      <form method="post" onSubmit={onSubmit} noValidate className="space-y-5">
         <Field label="New password" hint="At least 12 characters." error={fieldErrors.password?.[0]} required>
           {(props) => (
             <PasswordInput

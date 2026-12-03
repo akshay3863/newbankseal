@@ -1,7 +1,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Images } from 'lucide-react';
-import { ActionIcon, type ActionIconKey } from '@/components/ui/action-icon';
+import { SaveButton, ShareButton } from '@/components/listing/saved-listings';
+import { ActionIcon } from '@/components/ui/action-icon';
 import { BankLogo } from '@/components/ui/bank-logo';
 import { Button } from '@/components/ui/button';
 import { POSSESSION_LABEL, type ListingCard } from '@/domain/listing';
@@ -55,7 +56,7 @@ export function ListingRow({ listing }: { listing: ListingCard }) {
           </h3>
 
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-            {listing.isReauction ? <Tag tone="neutral">Re auction - Same Price</Tag> : null}
+            {listing.isReauction ? <Tag tone="neutral">Re auction</Tag> : null}
 
             {listing.priceDropPercent && listing.previousReservePriceInr ? (
               <Tag tone="success">
@@ -108,8 +109,12 @@ export function ListingRow({ listing }: { listing: ListingCard }) {
           */}
           <div className="relative z-10 flex w-full items-center justify-between gap-2 sm:w-auto sm:shrink-0 sm:justify-end">
             <div className="flex items-center gap-2">
-              <IconAction label={`Share ${listing.title}`} icon="share" />
-              <IconAction label={`Save ${listing.title} to watchlist`} icon="heart" />
+              <ShareButton listing={listing} className={ICON_ACTION}>
+                <ActionIcon icon="share" />
+              </ShareButton>
+              <SaveButton listing={listing} className={cn(ICON_ACTION, 'aria-pressed:bg-danger-soft aria-pressed:text-danger-500')}>
+                <ActionIcon icon="heart" />
+              </SaveButton>
             </div>
 
             <Button asChild variant="dark" size="sm">
@@ -143,14 +148,5 @@ function Tag({ tone, children }: { tone: 'neutral' | 'success'; children: React.
   );
 }
 
-function IconAction({ label, icon }: { label: string; icon: ActionIconKey }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      className="inline-flex size-control items-center justify-center rounded-btn bg-action-well text-action-glyph transition-colors hover:bg-brand-50 hover:text-brand-600"
-    >
-      <ActionIcon icon={icon} />
-    </button>
-  );
-}
+const ICON_ACTION =
+  'relative inline-flex size-control items-center justify-center rounded-btn bg-action-well text-action-glyph transition-colors hover:bg-brand-50 hover:text-brand-600';

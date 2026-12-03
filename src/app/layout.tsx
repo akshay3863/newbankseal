@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
+import { SavedListingsBoundary } from '@/components/listing/saved-listings-boundary';
 import { SiteChrome } from '@/components/layout/site-chrome';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
@@ -87,11 +88,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
 
-        <SiteChrome header={<SiteHeader />} footer={<SiteFooter />}>
-          <main id="main">
-            {children}
-          </main>
-        </SiteChrome>
+        <SavedListingsBoundary>
+          <SiteChrome header={<SiteHeader />} footer={<SiteFooter />}>
+            <main id="main">{children}</main>
+          </SiteChrome>
+        </SavedListingsBoundary>
       </body>
     </html>
   );

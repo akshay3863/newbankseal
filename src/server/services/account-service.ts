@@ -1,7 +1,7 @@
 import 'server-only';
 
 import type { PaginatedResult } from '@/domain/api';
-import type { NotificationPreference, SavedSearch } from '@/domain/account';
+import type { AccountOverview, NotificationPreference, SavedSearch } from '@/domain/account';
 import type { SavedListingCard } from '@/domain/listing';
 import { conflict, notFound, unauthenticated } from '@/lib/errors';
 import type {
@@ -59,6 +59,29 @@ export async function saveListing(session: SessionContext | null, listingId: str
 /** Idempotent: removing a listing that is not saved is not an error. */
 export async function unsaveListing(session: SessionContext | null, listingId: string): Promise<void> {
   await account.deleteSavedListing(ownerId(session), listingId);
+}
+
+/** Null when signed out: the Save buttons then lead to sign-in. */
+export async function getSavedListingIds(session: SessionContext | null): Promise<string[] | null> {
+  return session ? account.findSavedListingIds(session.user.id) : null;
+}
+
+/** What `/account` opens with: the next auctions the user is following, and their alerts. */
+export async function getAccountOverview(session: SessionContext | null): Promise<AccountOverview> {
+  const userId = ownerId(session);
+  const [upcoming, savedCount, searches, preference] = await Promise.all([
+    findSavedListingCards(userId, { page: 1, perPage: 4, upcomingFirst: true }),
+    account.countSavedListings(userId),
+    account.findSavedSearches(userId),
+    account.findNotificationPreference(userId),
+  ]);
+  return {
+    upcoming: upcoming.items,
+    savedCount,
+    searchCount: searches.length,
+    remindersOn: preference.auctionReminders,
+    digestsOn: preference.savedSearchDigests && searches.some((search) => search.alertsEnabled),
+  };
 }
 
 // --- Saved searches ---------------------------------------------------------------------

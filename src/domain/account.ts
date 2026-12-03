@@ -1,4 +1,4 @@
-import type { ListingFilters } from './listing';
+import type { ListingFilters, SavedListingCard } from './listing';
 
 /**
  * A signed-in user's own data: saved searches and notification preferences.
@@ -50,6 +50,17 @@ export const DEFAULT_NOTIFICATION_PREFERENCE: NotificationPreference = {
   savedSearchDigests: false,
   updatedAt: null,
 };
+
+/** The account home page. */
+export interface AccountOverview {
+  /** Saved listings whose auction is still to come, soonest first. */
+  upcoming: SavedListingCard[];
+  savedCount: number;
+  searchCount: number;
+  remindersOn: boolean;
+  /** Digests need both the account setting and at least one search with alerts on. */
+  digestsOn: boolean;
+}
 
 /** The signed-in user's own details. Email is the sign-in identity and is read-only. */
 export interface AccountProfile {

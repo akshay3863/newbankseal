@@ -394,12 +394,20 @@ function clampPage(page: number | undefined): number {
  */
 export async function findSavedListingCards(
   userId: string,
-  paging: { page: number; perPage: number },
+  paging: { page: number; perPage: number; upcomingFirst?: boolean },
   now = new Date(),
 ): Promise<PaginatedResult<SavedListingCard>> {
   const page = clampPage(paging.page);
   const perPage = Math.min(Math.max(Math.trunc(paging.perPage), 1), MAX_PER_PAGE);
-  const where = and(publicScope(), eq(watchlistItems.userId, userId)) as SQL;
+  // For the account overview: only auctions still to come, soonest first.
+  const where = and(
+    publicScope(),
+    eq(watchlistItems.userId, userId),
+    paging.upcomingFirst ? inStatuses(ACTIONABLE) : undefined,
+  ) as SQL;
+  const order = paging.upcomingFirst
+    ? sql`${displayAuctionColumn('starts_at')} asc nulls last`
+    : desc(watchlistItems.createdAt);
 
   const [rows, totalRows] = await Promise.all([
     db
@@ -410,7 +418,7 @@ export async function findSavedListingCards(
       .innerJoin(banks, eq(banks.id, listings.bankId))
       .innerJoin(displayAuctionJoin(now), sql`true`)
       .where(where)
-      .orderBy(desc(watchlistItems.createdAt), asc(listings.id))
+      .orderBy(order, asc(listings.id))
       .limit(perPage)
       .offset((page - 1) * perPage),
     db

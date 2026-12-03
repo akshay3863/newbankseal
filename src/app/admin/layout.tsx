@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { UserMenu } from '@/components/layout/user-menu';
 import { Wordmark } from '@/components/layout/wordmark';
-import { AdminNav } from '@/features/admin/components/admin-nav';
+import { SectionNav } from '@/components/layout/section-nav';
 import { requirePagePermission } from '@/server/auth/current-user';
 
 export const metadata: Metadata = {
@@ -20,11 +20,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <header className="border-b border-border-subtle bg-surface">
         <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-gutter">
           <Wordmark />
-          <UserMenu name={user.fullName} email={user.email} role={user.role} />
+          <UserMenu name={user.fullName} email={user.email} canAdmin />
         </div>
       </header>
       <div className="mx-auto grid max-w-7xl gap-block px-gutter py-block lg:grid-cols-[12rem_minmax(0,1fr)]">
-        <AdminNav />
+        <SectionNav section="admin" label="Admin" />
         <div className="min-w-0">{children}</div>
       </div>
     </div>

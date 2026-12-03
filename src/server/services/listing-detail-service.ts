@@ -4,7 +4,7 @@ import type { ListingCard, ListingDetail, ListingSignal } from '@/domain/listing
 import { logger } from '@/lib/logger';
 import { hasPermission } from '@/server/auth/rbac';
 import type { SessionContext } from '@/server/auth/session';
-import { findListingBySlug, findSimilarListings } from '@/server/repositories/listing-repository';
+import { findListingBySlug, findRedirectedSlug, findSimilarListings } from '@/server/repositories/listing-repository';
 import { buildListingDetailFallback } from './listing-detail-fallback';
 
 export interface ListingDetailData {
@@ -124,6 +124,11 @@ export async function getListingDetail(
     score: scoreListing(listing, similar.length * 8),
     canViewProtected,
   };
+}
+
+/** The current address of a listing that used to live at `slug`, if it is still public. */
+export async function getRedirectedSlug(slug: string): Promise<string | null> {
+  return process.env.DATABASE_URL ? findRedirectedSlug(slug) : null;
 }
 
 /**

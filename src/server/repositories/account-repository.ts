@@ -45,14 +45,13 @@ export async function countSavedListings(userId: string): Promise<number> {
   return row?.total ?? 0;
 }
 
-/** Which of `listingIds` the user has saved — for rendering Save buttons in their state. */
-export async function findSavedListingIds(userId: string, listingIds: readonly string[]): Promise<Set<string>> {
-  if (listingIds.length === 0) return new Set();
+/** Every listing the user has saved — for rendering Save buttons in their state. */
+export async function findSavedListingIds(userId: string): Promise<string[]> {
   const rows = await db
     .select({ listingId: watchlistItems.listingId })
     .from(watchlistItems)
-    .where(and(eq(watchlistItems.userId, userId), sql`${watchlistItems.listingId} = any(${[...listingIds]}::uuid[])`));
-  return new Set(rows.map((row) => row.listingId));
+    .where(eq(watchlistItems.userId, userId));
+  return rows.map((row) => row.listingId);
 }
 
 // --- Saved searches ------------------------------------------------------------------

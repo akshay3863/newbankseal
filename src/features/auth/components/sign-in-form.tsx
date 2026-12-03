@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { ShieldCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
@@ -22,7 +21,6 @@ import { PasswordInput } from './password-input';
  * attempt always renders the same sentence.
  */
 export function SignInForm({ next }: { next?: string }) {
-  const router = useRouter();
   const [pending, setPending] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
@@ -61,11 +59,10 @@ export function SignInForm({ next }: { next?: string }) {
       }
 
       const { redirectTo } = result.data;
-      const destination = redirectTo && isSafeRedirectPath(redirectTo) ? redirectTo : '/dashboard';
+      const destination = redirectTo && isSafeRedirectPath(redirectTo) ? redirectTo : '/account';
 
-      // Refresh first so Server Components re-read the new session cookie.
-      router.refresh();
-      router.push(destination);
+      // A full load, so the root layout (header, saved listings) is rendered for this user.
+      window.location.assign(destination);
     } catch {
       setFormError('We could not reach the server. Please check your connection and try again.');
     } finally {
@@ -90,7 +87,7 @@ export function SignInForm({ next }: { next?: string }) {
 
       <FormAlert message={formError} />
 
-      <form onSubmit={onSubmit} noValidate className="space-y-5">
+      <form method="post" onSubmit={onSubmit} noValidate className="space-y-5">
         <Field label="Email address" error={fieldErrors.email?.[0]} required>
           {(props) => (
             <Input

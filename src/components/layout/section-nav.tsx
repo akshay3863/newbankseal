@@ -1,0 +1,51 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { Bell, Building2, Gavel, Heart, LayoutDashboard, MapPin, Search, Settings, Users, type LucideIcon } from 'lucide-react';
+import { cn } from '@/lib/cn';
+
+/** Defined here because icons are components, which a Server Component cannot pass down. */
+const SECTIONS = {
+  admin: [
+    { href: '/admin', label: 'Overview', icon: LayoutDashboard },
+    { href: '/admin/listings', label: 'Listings', icon: Gavel },
+    { href: '/admin/banks', label: 'Banks', icon: Building2 },
+    { href: '/admin/locations', label: 'Locations', icon: MapPin },
+    { href: '/admin/users', label: 'Users', icon: Users },
+  ],
+  account: [
+    { href: '/account', label: 'Overview', icon: LayoutDashboard },
+    { href: '/account/saved-properties', label: 'Saved properties', icon: Heart },
+    { href: '/account/saved-searches', label: 'Saved searches', icon: Search },
+    { href: '/account/notifications', label: 'Email alerts', icon: Bell },
+    { href: '/account/settings', label: 'Settings', icon: Settings },
+  ],
+} satisfies Record<string, Array<{ href: string; label: string; icon: LucideIcon }>>;
+
+/** A row that scrolls sideways on a phone, a column beside the page from `lg`. */
+export function SectionNav({ section, label }: { section: keyof typeof SECTIONS; label: string }) {
+  const pathname = usePathname();
+  const items = SECTIONS[section];
+  return (
+    <nav aria-label={label} className="flex gap-1 overflow-x-auto lg:flex-col">
+      {items.map(({ href, label: text, icon: Icon }) => {
+        const active = href === items[0]?.href ? pathname === href : pathname.startsWith(href);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? 'page' : undefined}
+            className={cn(
+              'inline-flex h-control shrink-0 items-center gap-2.5 rounded-btn px-3.5 text-sm font-medium transition-colors',
+              active ? 'bg-brand-50 text-brand-700' : 'text-ink-600 hover:bg-ink-100 hover:text-ink-900',
+            )}
+          >
+            <Icon className="size-4" aria-hidden="true" />
+            {text}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

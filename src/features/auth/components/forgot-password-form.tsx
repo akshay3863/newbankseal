@@ -61,7 +61,7 @@ export function ForgotPasswordForm() {
       <FormAlert message={formError} />
 
       {sent ? null : (
-        <form onSubmit={onSubmit} noValidate className="space-y-5">
+        <form method="post" onSubmit={onSubmit} noValidate className="space-y-5">
           <Field label="Email address" error={emailError} required>
             {(props) => (
               <Input

@@ -77,7 +77,7 @@ export function ListingForm({ listing, options }: { listing?: AdminListingDetail
 
   return (
     // Keyed on the saved version, so a refresh after saving shows what was stored.
-    <form key={listing?.updatedAt} onSubmit={onSubmit} noValidate>
+    <form key={listing?.updatedAt} method="post" onSubmit={onSubmit} noValidate>
       <FormAlert message={error} />
       <Card className="space-y-5 p-card">
         {input('title', 'Title', { defaultValue: listing?.title, maxLength: 200, required: true })}

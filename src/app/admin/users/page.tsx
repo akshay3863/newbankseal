@@ -5,7 +5,7 @@ import { FormSelect } from '@/components/ui/form-select';
 import { Input } from '@/components/ui/input';
 import { Pagination } from '@/components/ui/pagination';
 import { ROLE_LABEL, USER_STATUS_LABEL } from '@/domain/admin/user';
-import { AdminPage } from '@/features/admin/components/admin-page';
+import { SectionPage } from '@/components/layout/section-page';
 import { DataTable } from '@/features/admin/components/data-table';
 import { formatCount, formatDate } from '@/lib/format';
 import { readSearchParams, withParams, type SearchParams } from '@/lib/search-params';
@@ -24,7 +24,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
   const result = await listAdminUsers(session, query);
 
   return (
-    <AdminPage title="Users" description={`${formatCount(result.total)} ${result.total === 1 ? 'user' : 'users'}`}>
+    <SectionPage title="Users" description={`${formatCount(result.total)} ${result.total === 1 ? 'user' : 'users'}`}>
       <form key={JSON.stringify(query)} className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_13rem_auto]">
         <Input name="q" type="search" aria-label="Search" placeholder="Name or email" defaultValue={query.q} />
         <FormSelect name="status" aria-label="Status" options={STATUS_OPTIONS} defaultValue={query.status} noChoice="Any status" />
@@ -51,6 +51,6 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
         ))}
       </DataTable>
       <Pagination page={result.page} totalPages={result.totalPages} hrefFor={(page) => withParams('/admin/users', params, { page })} />
-    </AdminPage>
+    </SectionPage>
   );
 }

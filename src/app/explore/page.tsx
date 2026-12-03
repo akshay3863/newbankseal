@@ -11,6 +11,7 @@ import { buildExploreHref } from '@/features/explore/lib/href';
 import { ListingRow } from '@/features/explore/components/listing-row';
 import { clientEnv } from '@/lib/env';
 import { formatCount } from '@/lib/format';
+import { readSearchParams, type SearchParams } from '@/lib/search-params';
 import { exploreQuerySchema } from '@/lib/validation/listing';
 import { getExplorePageData } from '@/server/services/explore-service';
 
@@ -33,28 +34,9 @@ export const dynamic = 'force-dynamic';
 export default async function ExplorePage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const raw = await searchParams;
-
-  // A repeated parameter arrives as an array; take the first rather than letting the
-  // schema reject the whole request over `?city=a&city=b`.
-  const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
-
-  const parsed = exploreQuerySchema.safeParse({
-    q: first(raw.q),
-    city: first(raw.city),
-    category: first(raw.category),
-    bank: first(raw.bank),
-    possession: first(raw.possession),
-    tag: first(raw.tag),
-    sort: first(raw.sort),
-    page: first(raw.page),
-  });
-
-  // Anything invalid falls back to the unfiltered view instead of erroring: a bad URL
-  // should show the visitor something useful, not a stack of validation messages.
-  const query = parsed.success ? parsed.data : exploreQuerySchema.parse({});
+  const query = readSearchParams(exploreQuerySchema, await searchParams);
 
   const { results, localities, banks, categories, cityName } = await getExplorePageData(query);
 

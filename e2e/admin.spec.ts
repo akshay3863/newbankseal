@@ -1,12 +1,11 @@
-import { expect, test } from '@playwright/test';
-import { ADMIN, choose, signIn } from './helpers';
+import { ADMIN, choose, expect, open, signIn, test } from './helpers';
 
 /** 04 and 09 acceptance: an admin publishes a listing and the public site shows it. */
 test('admin creates, publishes and unpublishes a listing', async ({ page }) => {
   const title = `Test flat in Shivajinagar ${Date.now()}`;
   await signIn(page, ADMIN);
 
-  await page.goto('/admin/listings/new');
+  await open(page, '/admin/listings/new');
   await page.getByLabel('Title').fill(title);
   await choose(page, 'Bank', /State Bank/);
   await choose(page, 'City', /^Pune/);
@@ -32,7 +31,16 @@ test('admin creates, publishes and unpublishes a listing', async ({ page }) => {
   await expect(page.getByText(/15 Jan 2030, 11:00/i).first()).toBeVisible();
   const publicUrl = page.url();
 
+  // Changing a published address keeps the old one working.
   await page.goBack();
+  const newSlug = `moved-flat-${Date.now()}`;
+  await page.getByLabel('Page address').fill(newSlug);
+  await page.getByRole('button', { name: 'Save details' }).click();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  const redirect = await page.request.get(publicUrl, { maxRedirects: 0 });
+  expect(redirect.status()).toBe(308);
+  expect(redirect.headers().location).toContain(`/listings/${newSlug}`);
+
   page.on('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Unpublish' }).click();
   await expect(page.getByRole('button', { name: 'Publish', exact: true })).toBeVisible();

@@ -64,6 +64,18 @@ export function ExploreFilters({
             </Link>
           );
         })}
+
+        {canSaveSearch(query) ? (
+          <Link
+            href={buildExploreHref(query, { page: 1, sort: 'newest', tag: undefined, auctionStatus: undefined }).replace(
+              '/explore',
+              '/account/saved-searches',
+            )}
+            className="inline-flex h-control items-center px-2 text-meta font-medium text-brand-600 hover:underline"
+          >
+            Save this search
+          </Link>
+        ) : null}
       </div>
 
       {/*
@@ -80,6 +92,7 @@ export function ExploreFilters({
       >
         {/* Filters set elsewhere have to survive a search submit. */}
         {query.city ? <input type="hidden" name="city" value={query.city} /> : null}
+        {query.state ? <input type="hidden" name="state" value={query.state} /> : null}
         {query.tag ? <input type="hidden" name="tag" value={query.tag} /> : null}
         {query.possession ? <input type="hidden" name="possession" value={query.possession} /> : null}
         {query.sort !== 'newest' ? <input type="hidden" name="sort" value={query.sort} /> : null}
@@ -129,7 +142,52 @@ export function ExploreFilters({
             Search Result
           </Button>
         </div>
+
+        <details className="lg:col-span-2" open={Boolean(query.minReserveInr ?? query.maxReserveInr ?? query.auctionStatus)}>
+          <summary className="inline-flex min-h-control-sm cursor-pointer items-center text-meta font-medium text-brand-600 hover:underline">
+            Price and auction status
+          </summary>
+          <div className="mt-2 grid gap-2.5 sm:grid-cols-3">
+            <RupeeInput name="minReserveInr" label="Minimum reserve price" placeholder="Min price (₹)" value={query.minReserveInr} />
+            <RupeeInput name="maxReserveInr" label="Maximum reserve price" placeholder="Max price (₹)" value={query.maxReserveInr} />
+            <FacetSelect
+              name="auctionStatus"
+              label="Filter by auction status"
+              placeholder="Upcoming and live"
+              value={query.auctionStatus?.toLowerCase()}
+              options={[
+                { value: 'upcoming', label: 'Upcoming' },
+                { value: 'live', label: 'Live now' },
+                { value: 'ended', label: 'Ended' },
+              ]}
+              className="sm:w-auto"
+            />
+          </div>
+        </details>
       </form>
     </div>
+  );
+}
+
+/** A search needs at least one of these to be worth an alert (`savedSearchFiltersSchema`). */
+function canSaveSearch(query: ExploreQuery): boolean {
+  return Boolean(
+    query.q || query.city || query.state || query.bank || query.category || query.possession || query.minReserveInr || query.maxReserveInr,
+  );
+}
+
+function RupeeInput({ name, label, placeholder, value }: { name: string; label: string; placeholder: string; value?: number }) {
+  return (
+    <input
+      name={name}
+      type="number"
+      min={0}
+      step={1}
+      inputMode="numeric"
+      aria-label={label}
+      placeholder={placeholder}
+      defaultValue={value}
+      className="h-control w-full rounded-lg border border-border-subtle bg-surface px-3.5 text-sm text-ink-900 placeholder:text-ink-400 focus:border-brand-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/20"
+    />
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { AdminPage } from '@/features/admin/components/admin-page';
+import { SectionPage } from '@/components/layout/section-page';
 import { CityForm } from '@/features/admin/components/catalog-forms';
 import { DataTable } from '@/features/admin/components/data-table';
 import { formatCount } from '@/lib/format';
@@ -18,7 +18,7 @@ export default async function AdminLocationsPage({ searchParams }: { searchParam
   const cities = await listAdminCities(session, query);
 
   return (
-    <AdminPage title="Locations" action={<CityForm />}>
+    <SectionPage title="Locations" action={<CityForm />}>
       <form className="mb-4 flex max-w-md gap-3">
         <Input name="q" type="search" aria-label="Search cities" placeholder="City name" defaultValue={query.q} />
         <Button type="submit" variant="outline">
@@ -37,6 +37,6 @@ export default async function AdminLocationsPage({ searchParams }: { searchParam
           </tr>
         ))}
       </DataTable>
-    </AdminPage>
+    </SectionPage>
   );
 }

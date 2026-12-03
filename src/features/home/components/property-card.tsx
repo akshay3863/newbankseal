@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Heart, MapPin, Share2 } from 'lucide-react';
+import { SaveButton, ShareButton } from '@/components/listing/saved-listings';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SALE_TYPE_LABEL, type ListingCard } from '@/domain/listing';
@@ -49,8 +50,12 @@ export function PropertyCard({
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950/85 via-ink-950/25 to-transparent" />
 
         <div className="absolute top-3 right-3 flex gap-2">
-          <IconAction label="Save to watchlist" icon={Heart} />
-          <IconAction label="Share listing" icon={Share2} />
+          <SaveButton listing={listing} className={cn(ICON_ACTION, 'aria-pressed:text-danger-500 aria-pressed:[&>svg]:fill-current')}>
+            <Heart className="size-3.5" />
+          </SaveButton>
+          <ShareButton listing={listing} className={ICON_ACTION}>
+            <Share2 className="size-3.5" />
+          </ShareButton>
         </div>
 
         <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4">
@@ -98,8 +103,12 @@ export function PropertyCard({
         </div>
 
         <div className="absolute top-3 right-3 flex gap-2">
-          <IconAction label="Save to watchlist" icon={Heart} />
-          <IconAction label="Share listing" icon={Share2} />
+          <SaveButton listing={listing} className={cn(ICON_ACTION, 'aria-pressed:text-danger-500 aria-pressed:[&>svg]:fill-current')}>
+            <Heart className="size-3.5" />
+          </SaveButton>
+          <ShareButton listing={listing} className={ICON_ACTION}>
+            <Share2 className="size-3.5" />
+          </ShareButton>
         </div>
       </div>
 
@@ -175,14 +184,5 @@ function ListingImage({
   );
 }
 
-function IconAction({ label, icon: Icon }: { label: string; icon: typeof Heart }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      className="tap-target relative z-10 inline-flex size-8 items-center justify-center rounded-full bg-white/90 text-ink-600 shadow-card backdrop-blur transition-colors hover:bg-white hover:text-brand-600 sm:size-7"
-    >
-      <Icon className="size-3.5" />
-    </button>
-  );
-}
+const ICON_ACTION =
+  'tap-target relative z-10 inline-flex size-8 items-center justify-center rounded-full bg-white/90 text-ink-600 shadow-card backdrop-blur transition-colors hover:bg-white hover:text-brand-600 sm:size-7';

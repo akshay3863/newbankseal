@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { AdminPage } from '@/features/admin/components/admin-page';
+import { SectionPage } from '@/components/layout/section-page';
 import { formatCount, formatDateTime } from '@/lib/format';
 import { requirePagePermission } from '@/server/auth/current-user';
 import { getAdminListingStats, getRecentActivity } from '@/server/services/admin/listing-admin-service';
@@ -19,7 +19,7 @@ export default async function AdminOverviewPage() {
   ];
 
   return (
-    <AdminPage
+    <SectionPage
       title="Overview"
       action={
         <Button asChild>
@@ -62,6 +62,6 @@ export default async function AdminOverviewPage() {
           </div>
         ))}
       </Card>
-    </AdminPage>
+    </SectionPage>
   );
 }

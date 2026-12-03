@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
-import { getCurrentSession } from '@/server/auth/current-user';
-import { logger } from '@/lib/logger';
+import { getSessionForChrome } from '@/server/auth/current-user';
+import { hasPermission } from '@/server/auth/rbac';
 import { siteConfig } from '@/lib/site-config';
 import { MainNav } from './main-nav';
 import { MobileNav } from './mobile-nav';
@@ -18,7 +18,7 @@ import { Wordmark } from './wordmark';
  * between the wordmark and the actions rather than crowded against the logo.
  */
 export async function SiteHeader() {
-  const session = await safeSession();
+  const session = await getSessionForChrome();
 
   // The bar is opaque rather than blurred on purpose. `backdrop-filter` makes an
   // element the containing block for its `position: fixed` descendants, which trapped
@@ -33,7 +33,7 @@ export async function SiteHeader() {
 
         <div className="flex items-center gap-3">
           {session ? (
-            <UserMenu name={session.user.fullName} email={session.user.email} role={session.user.role} />
+            <UserMenu name={session.user.fullName} email={session.user.email} canAdmin={hasPermission(session.user.role, 'admin:access')} />
           ) : (
             // One call to action, not two competing ones: Sign up is the button, Sign in
             // reads as a link. Returning users know where to look; new ones see one
@@ -53,35 +53,5 @@ export async function SiteHeader() {
         </div>
       </Container>
     </header>
-  );
-}
-
-/**
- * A failure to resolve the session must render the signed-out header, not a 500.
- * Failing closed here is both the safe and the available behaviour.
- *
- * Next's control-flow signals (the dynamic-rendering bailout, `redirect`, `notFound`)
- * travel as thrown values. Swallowing them would silently break rendering, so they are
- * re-thrown and only genuine lookup failures are absorbed.
- */
-async function safeSession() {
-  try {
-    return await getCurrentSession();
-  } catch (error) {
-    if (isNextControlFlowSignal(error)) throw error;
-    logger.warn('header.session_lookup_failed', { error });
-    return null;
-  }
-}
-
-function isNextControlFlowSignal(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null) return false;
-  const digest = (error as { digest?: unknown }).digest;
-  if (typeof digest !== 'string') return false;
-  return (
-    digest.startsWith('DYNAMIC_SERVER_USAGE') ||
-    digest.startsWith('NEXT_REDIRECT') ||
-    digest === 'NEXT_NOT_FOUND' ||
-    digest.startsWith('NEXT_HTTP_ERROR_FALLBACK')
   );
 }

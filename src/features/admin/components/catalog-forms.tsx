@@ -53,7 +53,7 @@ function CatalogForm({
         {label}
         {name ? <span className="sr-only"> {name}</span> : null}
       </summary>
-      <form onSubmit={onSubmit} noValidate className="mt-3 w-full min-w-64 max-w-xl space-y-4 rounded-card bg-ink-50 p-card">
+      <form method="post" onSubmit={onSubmit} noValidate className="mt-3 w-full min-w-64 max-w-xl space-y-4 rounded-card bg-ink-50 p-card">
         <FormAlert message={error} />
         {children((name) => fieldErrors[name]?.[0])}
         <Button type="submit" size="sm" disabled={pending}>

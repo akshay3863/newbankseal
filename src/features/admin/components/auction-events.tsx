@@ -155,7 +155,7 @@ function AuctionForm({ listingId, event, onDone }: { listingId: string; event?: 
   const when = { type: 'datetime-local', disabled: locked } as const;
 
   return (
-    <form onSubmit={onSubmit} noValidate className="mt-4 rounded-card bg-ink-50 p-card">
+    <form method="post" onSubmit={onSubmit} noValidate className="mt-4 rounded-card bg-ink-50 p-card">
       <FormAlert message={error} />
       {locked ? (
         <p className="mb-4 text-sm text-ink-600">

@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Card } from '@/components/ui/card';
 import { Container } from '@/components/ui/container';
-import { ActionIcon, type ActionIconKey } from '@/components/ui/action-icon';
+import { SaveButton, ShareButton } from '@/components/listing/saved-listings';
+import { ActionIcon } from '@/components/ui/action-icon';
 import { BankLogo } from '@/components/ui/bank-logo';
 import { ShareIcon, type ShareIconKey } from '@/components/ui/share-icon';
 import { AdSlot } from '@/features/explore/components/ad-slot';
@@ -14,14 +15,16 @@ import { FaqCard } from '@/features/listing/components/faq-card';
 import { ListingGallery } from '@/features/listing/components/listing-gallery';
 import { LockedCard } from '@/features/listing/components/locked-card';
 import { NearbyPlaces } from '@/features/listing/components/nearby-places';
+import { NoticeCard } from '@/features/listing/components/notice-card';
 import { OverviewCard } from '@/features/listing/components/overview-card';
 import { PremiumCard } from '@/features/listing/components/premium-card';
 import { ScoreCard } from '@/features/listing/components/score-card';
 import { SimilarListings } from '@/features/listing/components/similar-listings';
+import { cn } from '@/lib/cn';
 import { clientEnv } from '@/lib/env';
 import { formatInr } from '@/lib/format';
 import { getCurrentSession } from '@/server/auth/current-user';
-import { getListingDetail } from '@/server/services/listing-detail-service';
+import { getListingDetail, getRedirectedSlug } from '@/server/services/listing-detail-service';
 import { SUGGESTED_QUESTIONS } from '@/server/services/listing-qa';
 
 /**
@@ -60,7 +63,12 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
 
   const session = await getCurrentSession();
   const data = await getListingDetail(slug, session);
-  if (!data) notFound();
+  if (!data) {
+    // The address changed after it was published: shared links and search results follow it.
+    const current = await getRedirectedSlug(slug);
+    if (current) permanentRedirect(`/listings/${current}`);
+    notFound();
+  }
 
   const { listing, similar, score, canViewProtected } = data;
   const shareUrl = `${clientEnv.NEXT_PUBLIC_APP_URL}/listings/${listing.slug}`;
@@ -77,8 +85,14 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
         />
 
         <div className="flex items-center gap-2">
-          <HeaderAction label="Share this listing" icon="share" text="Share" />
-          <HeaderAction label="Save to watchlist" icon="heart" text="Favorite" />
+          <ShareButton listing={listing} className={HEADER_ACTION}>
+            <ActionIcon icon="share" className="size-3.5" />
+            Share
+          </ShareButton>
+          <SaveButton listing={listing} className={cn(HEADER_ACTION, 'aria-pressed:border-danger-500/30 aria-pressed:bg-danger-soft aria-pressed:text-danger-500')}>
+            <ActionIcon icon="heart" className="size-3.5" />
+            Favorite
+          </SaveButton>
         </div>
       </div>
 
@@ -116,6 +130,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
         <div className="min-w-0 space-y-4">
           <LockedCard title="Borrower Name" field={listing.borrowerName} />
           <OverviewCard listing={listing} />
+          <NoticeCard listing={listing} />
           <LockedCard title="Location" field={listing.fullAddress} />
 
           <BankContactCard contact={listing.bankContact} bankName={listing.bankName} />
@@ -185,18 +200,8 @@ function shareTargets(url: string): ReadonlyArray<{ label: string; href: string;
   ];
 }
 
-function HeaderAction({ label, icon, text }: { label: string; icon: ActionIconKey; text: string }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      className="inline-flex h-control-sm items-center gap-1.5 rounded-btn border border-border-subtle bg-surface px-4 text-xs font-medium text-ink-700 transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 sm:px-3.5"
-    >
-      <ActionIcon icon={icon} className="size-3.5" />
-      {text}
-    </button>
-  );
-}
+const HEADER_ACTION =
+  'relative inline-flex h-control-sm items-center gap-1.5 rounded-btn border border-border-subtle bg-surface px-4 text-xs font-medium text-ink-700 transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 sm:px-3.5';
 
 function BankContactCard({
   contact,

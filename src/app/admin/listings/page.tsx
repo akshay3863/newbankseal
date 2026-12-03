@@ -5,7 +5,7 @@ import { FormSelect } from '@/components/ui/form-select';
 import { Input } from '@/components/ui/input';
 import { Pagination } from '@/components/ui/pagination';
 import { LISTING_STATUS_LABEL } from '@/domain/listing-status';
-import { AdminPage } from '@/features/admin/components/admin-page';
+import { SectionPage } from '@/components/layout/section-page';
 import { DataTable } from '@/features/admin/components/data-table';
 import { AuctionStatusBadge, ListingStatusBadge } from '@/features/admin/components/status-badges';
 import { formatCount, formatDate, formatDateTime, formatInr } from '@/lib/format';
@@ -31,7 +31,7 @@ export default async function AdminListingsPage({ searchParams }: { searchParams
   const result = await listAdminListings(session, query);
 
   return (
-    <AdminPage
+    <SectionPage
       title="Listings"
       description={`${formatCount(result.total)} ${result.total === 1 ? 'listing' : 'listings'}`}
       action={
@@ -83,6 +83,6 @@ export default async function AdminListingsPage({ searchParams }: { searchParams
         totalPages={result.totalPages}
         hrefFor={(page) => withParams('/admin/listings', params, { page })}
       />
-    </AdminPage>
+    </SectionPage>
   );
 }

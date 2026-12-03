@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { BadgeCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
@@ -16,7 +15,6 @@ import { PasswordStrength } from './password-strength';
 
 /** Registration form. Mirrors the server schema; the route re-validates everything. */
 export function SignUpForm() {
-  const router = useRouter();
   const [pending, setPending] = useState(false);
   const [password, setPassword] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
@@ -59,8 +57,8 @@ export function SignUpForm() {
         return;
       }
 
-      router.refresh();
-      router.push('/dashboard');
+      // A full load, so the root layout (header, saved listings) is rendered for this user.
+      window.location.assign('/account');
     } catch {
       setFormError('We could not reach the server. Please check your connection and try again.');
     } finally {
@@ -85,7 +83,7 @@ export function SignUpForm() {
 
       <FormAlert message={formError} />
 
-      <form onSubmit={onSubmit} noValidate className="space-y-5">
+      <form method="post" onSubmit={onSubmit} noValidate className="space-y-5">
         <Field label="Full name" error={fieldErrors.fullName?.[0]} required>
           {(props) => (
             <Input {...props} name="fullName" autoComplete="name" maxLength={120} placeholder="Akshay Solanki" required />

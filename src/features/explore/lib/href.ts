@@ -15,6 +15,10 @@ export function buildExploreHref(query: ExploreQuery, patch: Partial<ExploreQuer
 
   if (next.q) params.set('q', next.q);
   if (next.city) params.set('city', next.city);
+  if (next.state) params.set('state', next.state);
+  if (next.minReserveInr) params.set('minReserveInr', String(next.minReserveInr));
+  if (next.maxReserveInr) params.set('maxReserveInr', String(next.maxReserveInr));
+  if (next.auctionStatus) params.set('auctionStatus', next.auctionStatus.toLowerCase());
   if (next.category) params.set('category', next.category);
   if (next.bank) params.set('bank', next.bank);
   if (next.possession) params.set('possession', next.possession);

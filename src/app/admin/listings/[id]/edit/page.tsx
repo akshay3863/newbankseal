@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { AdminPage } from '@/features/admin/components/admin-page';
+import { SectionPage } from '@/components/layout/section-page';
 import { AuctionEvents } from '@/features/admin/components/auction-events';
 import { ListingForm } from '@/features/admin/components/listing-form';
 import { ListingImages } from '@/features/admin/components/listing-images';
@@ -28,7 +28,7 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
   ]);
 
   return (
-    <AdminPage title={listing.title} description={listing.referenceNo}>
+    <SectionPage title={listing.title} description={listing.referenceNo}>
       <div className="grid items-start gap-gap xl:grid-cols-[minmax(0,1fr)_18rem]">
         {/* First on a phone, where the form below it is several screens long. */}
         <div className="xl:sticky xl:top-6 xl:order-last">
@@ -40,6 +40,6 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
           <ListingImages listingId={listing.id} images={listing.images} />
         </div>
       </div>
-    </AdminPage>
+    </SectionPage>
   );
 }

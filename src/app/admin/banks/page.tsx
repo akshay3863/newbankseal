@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { AdminPage } from '@/features/admin/components/admin-page';
+import { SectionPage } from '@/components/layout/section-page';
 import { BankForm } from '@/features/admin/components/catalog-forms';
 import { DataTable } from '@/features/admin/components/data-table';
 import { formatCount } from '@/lib/format';
@@ -13,7 +13,7 @@ export default async function AdminBanksPage() {
   const banks = await listAdminBanks(session);
 
   return (
-    <AdminPage title="Banks" action={<BankForm />}>
+    <SectionPage title="Banks" action={<BankForm />}>
       <DataTable label="Banks" columns={['Bank', 'Published listings', 'Edit']} empty="No banks yet.">
         {banks.map((bank) => (
           <tr key={bank.id}>
@@ -28,6 +28,6 @@ export default async function AdminBanksPage() {
           </tr>
         ))}
       </DataTable>
-    </AdminPage>
+    </SectionPage>
   );
 }

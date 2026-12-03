@@ -9,8 +9,8 @@ export const POST = defineRoute({ schema: signInSchema, rateLimit: RATE_LIMITS.l
   return respond.ok({
     user: { fullName: result.fullName, role: result.role },
     // Already validated as a site-relative path by the schema, so it cannot redirect
-    // off-origin. Defaults to the dashboard.
-    redirectTo: body.next ?? '/dashboard',
+    // off-origin. Defaults to the account page.
+    redirectTo: body.next ?? '/account',
   });
 });
 

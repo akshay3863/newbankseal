@@ -3,6 +3,7 @@ import 'server-only';
 import { cache } from 'react';
 import { notFound, redirect } from 'next/navigation';
 import { unauthenticated } from '@/lib/errors';
+import { logger } from '@/lib/logger';
 import { getSessionContext, type SessionContext } from './session';
 import { hasPermission, type Permission } from './rbac';
 
@@ -13,6 +14,35 @@ import { hasPermission, type Permission } from './rbac';
  * layout, a page and three nested components share one database round-trip.
  */
 export const getCurrentSession = cache(async (): Promise<SessionContext | null> => getSessionContext());
+
+/**
+ * For what surrounds every page — the header, the Save buttons. If the lookup fails, the
+ * page renders as signed out instead of failing with it.
+ *
+ * Next signals "this page is dynamic", a redirect or a 404 by throwing, and those must
+ * pass through: swallowing the first would let a signed-out page be cached for everyone.
+ */
+export async function getSessionForChrome(): Promise<SessionContext | null> {
+  try {
+    return await getCurrentSession();
+  } catch (error) {
+    if (isNextControlFlowSignal(error)) throw error;
+    logger.warn('session.lookup_failed', { error });
+    return null;
+  }
+}
+
+function isNextControlFlowSignal(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const digest = (error as { digest?: unknown }).digest;
+  if (typeof digest !== 'string') return false;
+  return (
+    digest.startsWith('DYNAMIC_SERVER_USAGE') ||
+    digest.startsWith('NEXT_REDIRECT') ||
+    digest === 'NEXT_NOT_FOUND' ||
+    digest.startsWith('NEXT_HTTP_ERROR_FALLBACK')
+  );
+}
 
 /** For route handlers and Server Actions: throw rather than redirect. */
 export async function requireSession(): Promise<SessionContext> {
