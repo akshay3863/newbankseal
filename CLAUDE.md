@@ -12,6 +12,7 @@ npm run dev:demo       # port 3001, in-memory database with dummy data; test wri
 npm run typecheck      # tsc --noEmit — run before claiming a change works
 npm run lint
 npm test               # vitest: unit tests + architecture guards (src/test/)
+npm run test:e2e       # Playwright, against the demo site, which it starts
 npm run build          # fails on type or lint errors by design
 npm run db:generate    # after ANY schema change
 npm run db:seed        # idempotent
@@ -101,11 +102,8 @@ which workstream owns which files.
 
 ## Known follow-ups
 
-- No real email is sent until SES lands (06). Verification and password-reset links are
-  logged in development; in production they fail and are logged, so nobody can reset a
-  password there yet.
-- `sessions.persistent` should be added with the next schema migration (`session.ts`).
-- The `listing_count` columns are no longer read: counts are live, under `openScope()`.
-  Drop them with the next migration, along with the inline auction columns on `listings`.
-- `/banks/[slug]` is linked from the homepage and the detail page but not yet built.
-  The user menu's `/watchlist` link 404s until `/account` exists.
+- `docs/deployment/README.md` has the launch list. Above all: the production database holds sample
+  listings that are not marked as demonstration data.
+- The next migration should drop the `listing_count` columns and the inline auction columns on
+  `listings`, neither of which is read, and add `sessions.persistent` (`session.ts`).
+- Images without a Cloudinary id are sample photographs from a stock host.

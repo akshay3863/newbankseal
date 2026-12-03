@@ -233,33 +233,12 @@ Run these on a Neon dev branch only.
 - A follow-up migration that drops the deprecated inline auction columns on `listings`, once 0004 has
   been verified on production data (D8 step 4).
 
-**Requests to other workstreams**
-- **08 UI wiring:**
-  - `/explore/page.tsx` still parses only its old keys. It should parse the whole
-    `exploreQuerySchema` (state, bank, possession, reserve range, auction status).
-  - `buildExploreHref` should carry those keys too.
-  - Cards can show `auctionStatus`.
-- **07 SEO:**
-  - `/listings/[slug]` should answer an old slug with a 301, using
-    `findRedirectedSlug(oldSlug)` from the listing repository.
-  - `robots.ts` should disallow `/admin`.
-- **04 Admin:**
-  - Build the routes on the service functions above.
-  - Route params: `adminListingIdParamSchema`, `adminAuctionParamSchema`.
-  - PATCH `…/auctions/[auctionId]` should call `cancelAuctionEvent` for a cancel action and
-    `updateAuctionEvent` otherwise.
-  - Forms fill `datetime-local` inputs with `toIstInputValue`.
-  - For images, `POST …/media` takes `attachListingImageSchema`, verifies the `publicId` with
-    Cloudinary in `src/server/media/**`, then calls `attachListingImage`. `DELETE` calls
-    `deleteListingImage`, then removes `removedPublicId` from Cloudinary.
-  - Catalog param schema: `catalogIdParamSchema`. City and user table queries:
-    `adminCityQuerySchema`, `adminUserQuerySchema`.
-- **Integration:** please confirm ownership of `src/lib/validation/account.ts`. It holds the
-  `/api/me` schemas. §5 gives Data `validation/{listing,admin-*}`, and this file sits next to them.
-- **Everyone:**
-  - The slugs `ask`, `new`, `edit` and `search` are reserved. `/api/listings/ask` is a static route
-    beside `[slug]`.
-  - Admin URLs use the listing `id`, never the slug.
+The requests to other workstreams were all taken up: see `04-09-PRODUCT.md`.
+
+**Worth knowing**
+- The slugs `ask`, `new`, `edit` and `search` are reserved. `/api/listings/ask` is a static route
+  beside `[slug]`.
+- Admin URLs use the listing `id`, never the slug.
 
 ## 6. Existing UI preserved
 

@@ -59,10 +59,8 @@ Five rules were broken on purpose to check that the tests notice.
 
 ## 5. Remaining work and requests
 
-- **06 Notifications:** build the SES provider. Until then no reset or confirmation email is delivered, and
-  in production `EMAIL_PROVIDER` must be set.
-- **05 User:** build `/account/settings` on the APIs above, and prompt users whose `emailVerified` is false.
-- **04 Admin:** call `requirePagePermission('admin:access', path)` in every page.
+The requests to 04, 05 and 06 were taken up: see `04-09-PRODUCT.md`. Email needs an SES account to be delivered.
+
 - **Data:** add `sessions.persistent` with the next migration.
 - **Known limit:** signing up with a registered address is refused, which reveals that it is registered. Fixing
   that means confirming the email before the first sign-in, which needs SES.

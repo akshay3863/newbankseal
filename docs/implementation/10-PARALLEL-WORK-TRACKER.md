@@ -40,10 +40,10 @@ suggested above. Each workstream's handoff and this board are the record of what
 - [x] Audit + contracts approved — `01A-FOUNDATION-ADR.md`, merged to `main` 2026-12-03
 - [x] Schema and migrations merged — migration 0004, merged to `main` at `75c6527` on 2026-12-03 (PR #1). Applied to the `production` Neon branch the same day. Handoff: `handoffs/02-DATA-API.md`
 - [x] Public APIs merged — with the listing and auction admin write service, same merge. The bank, city, user and listing-image admin services followed on `main` (`5877e1e`). 02 is complete apart from the later column drop
-- [x] Auth merged — on `main`. Emails are not delivered until 06 builds SES. Handoff: `handoffs/03-AUTH.md`
-- [ ] Admin merged
-- [ ] User dashboard merged
-- [ ] Notifications merged
-- [ ] SEO merged
-- [ ] Existing UI integrated
-- [ ] E2E, security and deployment complete
+- [x] Auth merged — on `main`. Handoff: `handoffs/03-AUTH.md`
+- [x] Admin merged — on `main`. Handoff: `handoffs/04-09-PRODUCT.md`
+- [x] User dashboard merged — same handoff
+- [x] Notifications merged — same handoff. Needs an SES account to deliver anything
+- [x] SEO merged — same handoff
+- [x] Existing UI integrated — same handoff
+- [ ] E2E, security and deployment complete — tests, CI and the security audit are done; the launch list in `docs/deployment/README.md` is not
