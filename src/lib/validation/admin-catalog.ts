@@ -89,7 +89,7 @@ export const updateBankSchema = z
 
 const cityFields = {
   name: z.string().trim().min(2, 'Enter the city name').max(120),
-  state: z.enum(INDIAN_STATES, { errorMap: () => ({ message: 'Choose a state from the list' }) }),
+  state: z.enum(INDIAN_STATES, { error: 'Choose a state from the list' }),
   isPopular: z.boolean(),
 };
 

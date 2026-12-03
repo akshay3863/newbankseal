@@ -1,10 +1,9 @@
 import 'server-only';
 
-import { neonConfig, Pool } from '@neondatabase/serverless';
+import { Pool } from '@neondatabase/serverless';
 import type { ExtractTablesWithRelations } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/neon-serverless';
 import type { PgQueryResultHKT, PgTransaction } from 'drizzle-orm/pg-core';
-import ws from 'ws';
 import { getDatabaseUrl } from '@/lib/env';
 import * as schema from './schema';
 
@@ -22,11 +21,6 @@ import * as schema from './schema';
  */
 
 export type WriteTx = PgTransaction<PgQueryResultHKT, typeof schema, ExtractTablesWithRelations<typeof schema>>;
-
-// Node 22+ has a global WebSocket; older runtimes need the `ws` package (ADR D19).
-if (typeof WebSocket === 'undefined') {
-  neonConfig.webSocketConstructor = ws;
-}
 
 /** Set by `demo-database.ts`, which has no Neon to open a socket to. */
 const demo = globalThis as { __bankSealDemoTransaction?: typeof withTransaction };

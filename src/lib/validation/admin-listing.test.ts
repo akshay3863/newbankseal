@@ -76,6 +76,7 @@ describe('auction input', () => {
       const result = createAuctionEventSchema.safeParse({ ...base, ...input });
       return result.success ? [] : result.error.issues.map((issue) => issue.path.join('.'));
     };
+    expect(createAuctionEventSchema.safeParse({ emdAmountInr: 1 }).error?.issues[0]?.message).toBe('Enter an amount in rupees');
     expect(issues({ emdAmountInr: 6_000_000 })).toEqual(['emdAmountInr']);
     expect(issues({ endsAt: '2026-12-20T11:00' })).toEqual(['startsAt']);
     expect(issues({ startsAt: '2026-12-20T11:00', endsAt: '2026-12-20T11:00' })).toEqual(['endsAt']);

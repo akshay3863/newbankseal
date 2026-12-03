@@ -68,7 +68,7 @@ const uuid = (message: string) => z.string().uuid(message);
 
 /** ₹10,000 crore — far inside `Number.MAX_SAFE_INTEGER` once converted to paise. */
 const MAX_RUPEES = 100_000_000_000;
-const rupees = z.number().int('Use whole rupees').max(MAX_RUPEES, 'That amount is too large');
+const rupees = z.number({ error: 'Enter an amount in rupees' }).int('Use whole rupees').max(MAX_RUPEES, 'That amount is too large');
 
 /**
  * The bank's notice, rendered as a link on a public page (ADR D9). https only, and no

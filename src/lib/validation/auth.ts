@@ -63,7 +63,7 @@ export const signUpSchema = z
     password: passwordSchema,
     confirmPassword: z.string(),
     acceptTerms: z.literal(true, {
-      errorMap: () => ({ message: 'You must accept the terms to continue' }),
+      error: 'You must accept the terms to continue',
     }),
     marketingOptIn: z.boolean().optional().default(false),
   })

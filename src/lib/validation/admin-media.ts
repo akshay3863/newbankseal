@@ -28,7 +28,7 @@ export const signListingUploadSchema = z
   .object({
     listingId: z.string().uuid(),
     mimeType: z.enum(LISTING_IMAGE_POLICY.allowedMimeTypes, {
-      errorMap: () => ({ message: 'Use a JPEG, PNG, WebP or AVIF image' }),
+      error: 'Use a JPEG, PNG, WebP or AVIF image',
     }),
     bytes: z.number().int().min(1).max(LISTING_IMAGE_POLICY.maxBytes, 'Use an image of up to 10 MB'),
   })

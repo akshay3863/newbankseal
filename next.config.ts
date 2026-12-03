@@ -55,11 +55,9 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
 
-  // Loaded from node_modules at runtime rather than bundled: `ws` carries optional
-  // native add-ons webpack cannot resolve. It backs the Neon WebSocket pool used for
-  // write transactions on runtimes without a global WebSocket (Node < 22).
-  // PGlite locates its WebAssembly beside itself; it only runs in demo mode.
-  serverExternalPackages: ['ws', '@electric-sql/pglite', '@aws-sdk/client-sesv2'],
+  // Loaded from node_modules at runtime rather than bundled. The AWS SDK is large and rarely
+  // used; PGlite locates its WebAssembly beside itself, and only runs in demo mode.
+  serverExternalPackages: ['@electric-sql/pglite', '@aws-sdk/client-sesv2'],
 
   // Fail the production build on type or lint errors — never ship a broken contract.
   typescript: { ignoreBuildErrors: false },

@@ -3,9 +3,6 @@ import { defineConfig } from 'vitest/config';
 
 /**
  * Unit and architecture tests (`npm test`).
- *
- * Vite is pinned to 6.x in package.json: Vite 7 requires Node 20.19+, and the
- * supported floor here is still 20.x.
  */
 export default defineConfig({
   resolve: {
