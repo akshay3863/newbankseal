@@ -3,10 +3,10 @@ import 'server-only';
 import { and, asc, desc, eq, gt, isNotNull, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { articles, files, jobApplications, jobs } from '@/db/schema';
-import type { AdminApplication, AdminArticle, AdminContentRow, AdminJob, AdminJobRow } from '@/domain/admin/content';
+import type { AdminApplication, AdminArticle, AdminArticleRow, AdminJob, AdminJobRow } from '@/domain/admin/content';
 import { MAX_PAGE, type PaginatedResult } from '@/domain/api';
 import type { ApplicationStatus, EmploymentType, JobCard, JobDetail, MyApplication, Workplace } from '@/domain/job';
-import type { Article, ArticleCard } from '@/domain/listing';
+import type { Article, ArticleCard, ArticleKind } from '@/domain/listing';
 import type { ApplicationQuery } from '@/lib/validation/content';
 
 /** Articles, jobs, job applications and the files in them. */
@@ -17,7 +17,7 @@ const inr = (paise: bigint | null) => (paise === null ? null : Number(paise) / 1
 const link = (id: string | null, name: string | null) => (id && name ? { id, name } : null);
 const count = { total: sql<number>`count(*)::int` };
 
-async function paginate<T>(
+export async function paginate<T>(
   requested: number,
   rows: (limit: number, offset: number) => Promise<T[]>,
   counted: PromiseLike<Array<{ total: number }>>,
@@ -32,14 +32,14 @@ async function paginate<T>(
 
 const publishedArticle = lte(articles.publishedAt, sql`now()`);
 
-/**
- * Names the oldest columns only: the homepage reads this, and must keep working on a
- * database that hasn't had the latest migration. `forSearchEngines` leaves out articles with
- * nothing to read, and dummy ones.
- */
-export async function findPublishedArticles(limit = 6, { forSearchEngines = false } = {}): Promise<ArticleCard[]> {
+/** Every section, unless given a `kind`. `forSearchEngines` leaves out dummy articles and those with nothing to read. */
+export async function findPublishedArticles(
+  limit: number,
+  { kind, forSearchEngines = false }: { kind?: ArticleKind; forSearchEngines?: boolean },
+): Promise<ArticleCard[]> {
   const rows = await db
     .select({
+      kind: articles.kind,
       slug: articles.slug,
       title: articles.title,
       excerpt: articles.excerpt,
@@ -48,22 +48,23 @@ export async function findPublishedArticles(limit = 6, { forSearchEngines = fals
       publishedAt: articles.publishedAt,
     })
     .from(articles)
-    .where(and(publishedArticle, forSearchEngines ? and(isNotNull(articles.content), eq(articles.isDemo, false)) : undefined))
+    .where(and(publishedArticle, kind && eq(articles.kind, kind), forSearchEngines ? and(isNotNull(articles.content), eq(articles.isDemo, false)) : undefined))
     .orderBy(desc(articles.publishedAt))
     .limit(Math.min(Math.max(Math.trunc(limit), 1), 50));
   return rows.map((row) => ({ ...row, publishedAt: iso(row.publishedAt) }));
 }
 
-export async function findArticle(slug: string): Promise<Article | null> {
+export async function findArticle(kind: ArticleKind, slug: string): Promise<Article | null> {
   const [row] = await db
     .select({ article: articles, fileName: files.name })
     .from(articles)
     .leftJoin(files, eq(files.id, articles.attachmentId))
-    .where(and(eq(articles.slug, slug), publishedArticle))
+    .where(and(eq(articles.kind, kind), eq(articles.slug, slug), publishedArticle))
     .limit(1);
   if (!row) return null;
   const { title, excerpt, coverImageUrl, readMinutes, content, attachmentId, seoTitle, seoDescription, isDemo, ...dates } = row.article;
   return {
+    kind,
     slug,
     title,
     excerpt,
@@ -79,13 +80,13 @@ export async function findArticle(slug: string): Promise<Article | null> {
   };
 }
 
-export function findAdminArticles(page: number): Promise<PaginatedResult<AdminContentRow>> {
-  const { id, title, slug, publishedAt, updatedAt } = articles;
+export function findAdminArticles(page: number): Promise<PaginatedResult<AdminArticleRow>> {
+  const { id, kind, title, slug, publishedAt, updatedAt } = articles;
   return paginate(
     page,
     async (limit, offset) => {
       const rows = await db
-        .select({ id, title, slug, publishedAt, updatedAt })
+        .select({ id, kind, title, slug, publishedAt, updatedAt })
         .from(articles)
         .orderBy(desc(updatedAt), asc(id))
         .limit(limit)
@@ -104,9 +105,10 @@ export async function findAdminArticle(id: string): Promise<AdminArticle | null>
     .where(eq(articles.id, id))
     .limit(1);
   if (!row) return null;
-  const { slug, title, excerpt, content, coverImageUrl, attachmentId, seoTitle, seoDescription, publishedAt, updatedAt } = row.article;
+  const { kind, slug, title, excerpt, content, coverImageUrl, attachmentId, seoTitle, seoDescription, publishedAt, updatedAt } = row.article;
   return {
     id,
+    kind,
     slug,
     title,
     excerpt,

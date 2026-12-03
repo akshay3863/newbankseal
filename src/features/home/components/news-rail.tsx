@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Container } from '@/components/ui/container';
 import { SectionHeading } from '@/components/ui/section-heading';
-import type { ArticleCard } from '@/domain/listing';
+import { ARTICLE_SECTION, type ArticleCard } from '@/domain/listing';
 import { formatDate } from '@/lib/format';
 
 /** "Latest News" — three editorial cards. */
@@ -44,7 +44,7 @@ export function ArticleGrid({ articles }: { articles: ArticleCard[] }) {
               </p>
 
               <h3 className="mt-2 text-sm leading-snug font-bold text-ink-900">
-                <Link href={`/blog/${article.slug}`} className="after:absolute after:inset-0 after:content-['']">
+                <Link href={`${ARTICLE_SECTION[article.kind].path}/${article.slug}`} className="after:absolute after:inset-0 after:content-['']">
                   {article.title}
                 </Link>
               </h3>

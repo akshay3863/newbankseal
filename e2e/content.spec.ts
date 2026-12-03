@@ -118,3 +118,30 @@ test('a signed-out visitor is asked to sign in before applying', async ({ page }
   await expect(page).toHaveURL(/\/careers\/frontend-engineer$/);
   await expect(page.getByRole('heading', { name: 'Apply for this job' })).toBeVisible();
 });
+
+test('a message from the contact page reaches the admin', async ({ page, browser }) => {
+  const message = `Is the Pune flat still for sale? ${Date.now()}`;
+  await open(page, '/contact');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.getByText('Write at least a sentence')).toBeVisible();
+  await page.getByLabel('Full name').fill('Meera Shah');
+  await page.getByLabel('Email address').fill('meera@demo.example');
+  await page.getByRole('textbox', { name: /^Message/ }).fill(message);
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.getByRole('heading', { name: 'Message sent' })).toBeVisible();
+
+  const admin = await (await browser.newContext()).newPage();
+  await signIn(admin, ADMIN);
+  await open(admin, '/admin/messages');
+  const card = admin.locator('main div').filter({ has: admin.getByRole('heading', { name: /^Meera Shah/ }), hasText: message }).last();
+  await card.getByRole('button', { name: 'Mark as replied' }).click();
+  await expect(card.getByRole('button', { name: 'Mark as new' })).toBeVisible();
+});
+
+test('case studies have their own section', async ({ page }) => {
+  await open(page, '/case-studies');
+  await page.getByRole('link', { name: 'Example: buying a first home at a bank auction' }).click();
+  await expect(page).toHaveURL(/\/case-studies\//);
+  await expect(page.getByText('This is an invented example, not a real customer.', { exact: false })).toBeVisible();
+  expect((await page.request.get('/blog/example-first-home-at-a-bank-auction')).status()).toBe(404);
+});

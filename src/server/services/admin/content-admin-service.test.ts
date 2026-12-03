@@ -4,7 +4,7 @@ import { files, jobs } from '@/db/schema';
 import { fromPlainText } from '@/domain/rich-text';
 import { AppError } from '@/lib/errors';
 import { detectFileType } from '@/lib/file-types';
-import { articleSchema, jobSchema, richTextSchema } from '@/lib/validation/content';
+import { articleSchema, contactSchema, jobSchema, richTextSchema } from '@/lib/validation/content';
 import type { SessionContext } from '@/server/auth/session';
 import { createTestDb, type TestDb } from '@/test/db';
 import { IDS, insertFixtures } from '@/test/fixtures';
@@ -24,9 +24,11 @@ vi.mock('next/cache', () => ({ revalidateTag: vi.fn(), unstable_cache: (load: un
 vi.mock('@/lib/logger', () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 
 const content = await import('./content-admin-service');
+const messages = await import('./message-admin-service');
+const contact = await import('../contact-service');
 const jobService = await import('../job-service');
 const fileService = await import('../file-service');
-const { findArticle } = await import('@/server/repositories/content-repository');
+const { findArticle, findPublishedArticles } = await import('@/server/repositories/content-repository');
 
 const admin: SessionContext = {
   sessionId: 'sess-admin',
@@ -39,7 +41,7 @@ const context = { ipAddress: '10.0.0.1', userAgent: 'test', requestId: 'r1', ori
 const pdf = { name: 'cv.pdf', type: 'application/pdf', data: Buffer.from('%PDF-1.4 test') };
 const page = { slug: '', content: fromPlainText('Some words.'), attachmentId: null, seoTitle: '', seoDescription: '', publish: true };
 const article = (changes: object = {}) =>
-  articleSchema.parse({ ...page, title: 'How EMD works', excerpt: 'What the deposit is and when it comes back.', coverImageUrl: null, ...changes });
+  articleSchema.parse({ ...page, kind: 'article', title: 'How EMD works', excerpt: 'What the deposit is and when it comes back.', coverImageUrl: null, ...changes });
 const job = (changes: object = {}) =>
   jobSchema.parse({
     ...page,
@@ -87,15 +89,22 @@ describe('rich text', () => {
 describe('articles', () => {
   it('are public only while published, and a published address stays fixed', async () => {
     const { id } = await content.saveArticle(admin, null, article({ publish: false }));
-    expect(await findArticle('how-emd-works')).toBeNull();
+    expect(await findArticle('article', 'how-emd-works')).toBeNull();
     await content.saveArticle(admin, id, article());
-    expect(await findArticle('how-emd-works')).toMatchObject({ title: 'How EMD works', isDemo: false });
+    expect(await findArticle('article', 'how-emd-works')).toMatchObject({ title: 'How EMD works', isDemo: false });
     await content.saveArticle(admin, id, article({ slug: 'moved' }));
     expect((await content.getAdminArticle(admin, id)).slug).toBe('how-emd-works');
 
     const second = await content.saveArticle(admin, null, article());
     expect((await content.getAdminArticle(admin, second.id)).slug).toBe('how-emd-works-2');
     expect((await rejection(content.saveArticle(admin, null, article({ slug: 'how-emd-works' })))).fieldErrors).toHaveProperty('slug');
+  });
+
+  it('appear only in their own section', async () => {
+    await content.saveArticle(admin, null, article({ kind: 'case_study', title: 'A flat in Pune' }));
+    expect(await findArticle('case_study', 'a-flat-in-pune')).not.toBeNull();
+    expect(await findArticle('article', 'a-flat-in-pune')).toBeNull();
+    expect((await findPublishedArticles(50, { kind: 'article' })).map((card) => card.slug)).not.toContain('a-flat-in-pune');
   });
 
   it('are for admins only', async () => {
@@ -154,6 +163,18 @@ describe('applying', () => {
     expect(await statusOf(jobService.applyToJob(buyer, 'old-job', { ...details, resumeId: cv.id }, context))).toBe(409);
     expect((await jobService.getOpenJobs()).map((open) => open.slug)).not.toContain('old-job');
     await content.deleteJob(admin, id);
+  });
+});
+
+describe('contact messages', () => {
+  it('come from anyone, and only admins read and answer them', async () => {
+    const input = contactSchema.parse({ fullName: 'Asha Rao', email: 'Asha@Example.com', phone: '', message: 'Is this auction still on?' });
+    await contact.sendMessage(null, input, context);
+    expect(await statusOf(messages.listMessages(buyer, { page: 1 }))).toBe(403);
+    const [message] = (await messages.listMessages(admin, { page: 1, status: 'new' })).items;
+    expect(message).toMatchObject({ email: 'asha@example.com', phone: null });
+    await messages.setMessageStatus(admin, message!.id, 'contacted');
+    expect((await messages.listMessages(admin, { page: 1, status: 'new' })).total).toBe(0);
   });
 });
 

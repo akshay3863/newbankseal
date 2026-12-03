@@ -163,6 +163,7 @@ export async function insertSeedData(db: SeedTarget): Promise<void> {
     await db
       .insert(articles)
       .values({
+        kind: article.kind,
         slug: article.slug,
         title: article.title,
         excerpt: article.excerpt,

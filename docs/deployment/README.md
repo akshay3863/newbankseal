@@ -12,7 +12,10 @@ Hosted on Vercel, with Neon for the database, Cloudinary for images and Amazon S
       instructions in `/account/settings` point to it.
 - [ ] Replace the dummy articles and jobs with real ones, in `/admin`. Dummy ones carry a hidden mark that keeps them out
       of search engines, and editing one does not remove it: delete it and write a new one.
-- [ ] Write the three pages the footer links to: About, Case Studies and Contact.
+- [ ] Add your company's own details to `src/app/about/page.tsx` (who you are, since when) and, if you want them public, a
+      phone number and address to `src/app/contact/page.tsx`.
+- [ ] Replace the two invented case studies, in `/admin/articles`.
+- [ ] Read `/admin/messages` regularly: nobody is emailed when someone uses the contact form.
 - [ ] Confirm or remove "70+ Happy Clients" and "1–3 days" (`stats-band.tsx`, and the sign-in page). No data
       backs them.
 - [ ] Email: see below. Until it works, nobody can reset a password.

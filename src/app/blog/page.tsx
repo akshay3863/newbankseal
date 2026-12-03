@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function BlogPage() {
-  const articles = await getArticles();
+  const articles = await getArticles('article');
   return (
     <Container className="py-block">
       <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'News and guides' }]} />

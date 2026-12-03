@@ -1,4 +1,5 @@
 import type { ApplicationStatus, EmploymentType, FileLink, Workplace } from '@/domain/job';
+import type { ArticleKind } from '@/domain/listing';
 import type { RichNode } from '@/domain/rich-text';
 
 interface EditableContent {
@@ -14,6 +15,7 @@ interface EditableContent {
 }
 
 export interface AdminArticle extends EditableContent {
+  kind: ArticleKind;
   excerpt: string | null;
   coverImageUrl: string | null;
 }
@@ -35,6 +37,10 @@ export interface AdminContentRow {
   slug: string;
   publishedAt: string | null;
   updatedAt: string;
+}
+
+export interface AdminArticleRow extends AdminContentRow {
+  kind: ArticleKind;
 }
 
 export interface AdminJobRow extends AdminContentRow {

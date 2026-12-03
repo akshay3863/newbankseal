@@ -9,6 +9,8 @@
  * Money is in whole rupees here and converted to paise on insert.
  */
 
+import type { ArticleKind } from '@/domain/listing';
+
 export interface SeedCity {
   slug: string;
   name: string;
@@ -61,6 +63,7 @@ export interface SeedListing {
 }
 
 export interface SeedArticle {
+  kind: ArticleKind;
   slug: string;
   title: string;
   excerpt: string;
@@ -328,7 +331,7 @@ export function buildSeedListings(now = new Date()): SeedListing[] {
 }
 
 export function buildSeedArticles(now = new Date()): SeedArticle[] {
-  const blueprints = [
+  const blueprints: Array<Omit<SeedArticle, 'kind' | 'readMinutes' | 'publishedAt'> & { kind?: ArticleKind }> = [
     {
       slug: 'ultimate-checklist-for-selling-your-home-faster',
       title: 'The Ultimate Checklist for Selling Your Home Faster',
@@ -365,12 +368,41 @@ Running costs matter too. Maintenance charges, parking and power back-up are par
 At a bank auction, look past the photographs. Check possession, dues and the title before you compare amenities.`,
       coverImageUrl: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=70',
     },
+    // Invented, and saying so: a made-up buyer must never read as a real customer.
+    {
+      kind: 'case_study',
+      slug: 'example-first-home-at-a-bank-auction',
+      title: 'Example: buying a first home at a bank auction',
+      excerpt: 'An invented example of a couple buying a flat at auction, from the first search to the sale certificate.',
+      body: `This is an invented example, not a real customer. It shows the steps in order.
+
+A couple looking for a two-bedroom flat in Pune find one with a reserve price of ₹42 lakh. They visit on the inspection day and pay a lawyer to check the title and the unpaid society dues.
+
+They arrange a loan before bidding, because the balance is due within days of the sale being confirmed. Then they pay the deposit of ₹4.2 lakh and bid up to the limit they set beforehand.
+
+They win at ₹45 lakh, pay a quarter of it by the next working day and the rest within 15 days. The bank issues a sale certificate, and they register it.`,
+      coverImageUrl: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=70',
+    },
+    {
+      kind: 'case_study',
+      slug: 'example-walking-away-from-a-shop',
+      title: 'Example: walking away from a cheap shop',
+      excerpt: 'An invented example of a buyer whose checks showed that a low reserve price was not a bargain.',
+      body: `This is an invented example, not a real customer. It shows why the checks come before the deposit.
+
+A shop in Nagpur is listed well below similar ones nearby. The notice says the bank has symbolic possession, so a tenant may still be inside.
+
+The buyer visits and finds the shop open for business. A lawyer explains that removing the tenant could take a separate case, and the city records show four years of unpaid property tax.
+
+With both costs added, the shop is dearer than the others. The buyer does not pay the deposit and keeps looking.`,
+      coverImageUrl: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=1200&q=70',
+    },
   ];
 
   return blueprints.map((blueprint, index) => {
     const publishedAt = new Date(now);
     publishedAt.setDate(publishedAt.getDate() - (index + 1) * 6);
-    return { ...blueprint, readMinutes: 6, publishedAt: publishedAt.toISOString() };
+    return { kind: 'article', ...blueprint, readMinutes: 6, publishedAt: publishedAt.toISOString() };
   });
 }
 

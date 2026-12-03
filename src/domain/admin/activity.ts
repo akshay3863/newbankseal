@@ -32,4 +32,5 @@ export const ACTIVITY_LABEL: Record<string, string> = {
   'job.saved': 'Saved a job',
   'job.deleted': 'Deleted a job',
   'application.updated': 'Answered a job application',
+  'enquiry.updated': 'Updated a message',
 };

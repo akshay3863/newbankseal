@@ -243,7 +243,15 @@ export interface Article extends ArticleCard {
   updatedAt: string;
 }
 
+/** Case studies are articles too, kept in their own section of the site. */
+export const ARTICLE_SECTION = {
+  article: { label: 'News and guides', path: '/blog' },
+  case_study: { label: 'Case studies', path: '/case-studies' },
+} as const;
+export type ArticleKind = keyof typeof ARTICLE_SECTION;
+
 export interface ArticleCard {
+  kind: ArticleKind;
   slug: string;
   title: string;
   excerpt: string | null;

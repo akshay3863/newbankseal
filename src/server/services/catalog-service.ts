@@ -85,9 +85,9 @@ export const getSitemapData = unstable_cache(
       banks: banks.filter((bank) => bank.listingCount > 0).map((bank) => bank.slug),
       cities: locations.cities.map((city) => city.slug),
       jobs: jobs.map((job) => job.slug),
-      articles: articles.map(({ slug, publishedAt }) => ({ slug, publishedAt })),
+      articles: articles.map(({ kind, slug, publishedAt }) => ({ kind, slug, publishedAt })),
     };
   },
-  ['sitemap-data'],
+  ['sitemap-data-v2'],
   { revalidate: 3600, tags: ['listings', 'catalog', 'articles'] },
 );

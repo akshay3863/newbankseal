@@ -53,6 +53,8 @@ export type Permission =
   | 'enquiry:create'
   | 'enquiry:read_own'
   | 'enquiry:read_any'
+  /** Read messages from the contact page and mark them answered. */
+  | 'enquiry:manage'
   | 'user:read_any'
   | 'user:update_role'
   | 'user:suspend'
@@ -118,6 +120,7 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'enquiry:create',
     'enquiry:read_own',
     'enquiry:read_any',
+    'enquiry:manage',
     'user:read_any',
     'user:update_role',
     'user:suspend',

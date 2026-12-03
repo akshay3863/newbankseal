@@ -50,7 +50,7 @@ const loadHomepageData = unstable_cache(
         findStateFacets(),
         findBanks(16),
         findCategories(),
-        findPublishedArticles(3),
+        findPublishedArticles(3, { kind: 'article' }),
       ]);
 
     return {
@@ -68,7 +68,7 @@ const loadHomepageData = unstable_cache(
   },
   // Bumped whenever `HomepageData` changes shape, so a cached entry from before the
   // change is never served to code that expects the new one.
-  ['homepage-data-v4'],
+  ['homepage-data-v5'],
   { revalidate: 300, tags: ['listings', 'catalog', 'articles'] },
 );
 

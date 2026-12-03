@@ -53,3 +53,9 @@ These need accounts we did not use. Their logic is tested against stand-ins.
 - A job with applications cannot be deleted, only unpublished.
 - Applicants are not emailed when their status changes.
 - Migration 0005 and the dummy data were applied to production on 2026-12-03.
+
+## About, contact and case studies (added 2026-12-03)
+
+- Case studies are articles with `kind = 'case_study'`, written in `/admin/articles`.
+- The contact form saves to `enquiries` with no listing. Admins read it in `/admin/messages`.
+- Migration 0006 was applied to production on 2026-12-03, with two example case studies.

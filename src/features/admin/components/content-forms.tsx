@@ -15,7 +15,7 @@ import { FormSelect } from '@/components/ui/form-select';
 import { Input, Textarea } from '@/components/ui/input';
 import type { AdminArticle, AdminJob } from '@/domain/admin/content';
 import { EMPLOYMENT_LABEL, WORKPLACE_LABEL, type FileLink } from '@/domain/job';
-import { INDIAN_STATES } from '@/domain/listing';
+import { ARTICLE_SECTION, INDIAN_STATES } from '@/domain/listing';
 import type { RichNode } from '@/domain/rich-text';
 import { IMAGE_TYPES, PDF_TYPE } from '@/lib/file-types';
 import { number, text, useApiRequest } from '@/lib/use-api-request';
@@ -145,7 +145,7 @@ function ContentForm({
           </Field>
           <Field
             label="Page address"
-            hint={published ? 'Fixed while the page is published.' : `Made from the title if empty. Shown after ${publicPath}/`}
+            hint={published ? 'Fixed while the page is published.' : 'Made from the title if empty.'}
             error={errorFor('slug')}
           >
             {(field) => <Input {...field} name="slug" defaultValue={current?.slug} readOnly={published} maxLength={200} />}
@@ -156,6 +156,8 @@ function ContentForm({
   );
 }
 
+const SECTIONS = Object.entries(ARTICLE_SECTION).map(([value, { label }]) => ({ value, label }));
+
 export function ArticleForm({ article }: { article?: AdminArticle }) {
   const [cover, setCover] = useState<string | null>(article?.coverImageUrl ?? null);
   return (
@@ -163,13 +165,19 @@ export function ArticleForm({ article }: { article?: AdminArticle }) {
       current={article}
       api="/api/admin/articles"
       adminPath="/admin/articles"
-      publicPath="/blog"
+      publicPath={ARTICLE_SECTION[article?.kind ?? 'article'].path}
       schema={articleSchema}
       editorLabel="Article"
-      read={(form) => ({ excerpt: text(form, 'excerpt'), coverImageUrl: cover })}
+      read={(form) => ({ kind: text(form, 'kind') ?? article?.kind, excerpt: text(form, 'excerpt'), coverImageUrl: cover })}
     >
       {(errorFor) => (
         <>
+          {/* Part of the page's address, so fixed while published. */}
+          {article?.publishedAt ? null : (
+            <Field label="Section" error={errorFor('kind')}>
+              {(field) => <FormSelect {...field} name="kind" defaultValue={article?.kind ?? 'article'} options={SECTIONS} />}
+            </Field>
+          )}
           <Field label="Description" hint="One or two sentences, shown on cards and in search results." error={errorFor('excerpt')} required>
             {(field) => <Textarea {...field} name="excerpt" defaultValue={article?.excerpt ?? ''} maxLength={400} rows={3} />}
           </Field>

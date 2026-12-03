@@ -53,6 +53,7 @@ export type AuditAction =
   | 'application.submitted'
   | 'application.updated'
   | 'enquiry.created'
+  | 'enquiry.updated'
   /** First super admin created by the provisioning CLI (03). */
   | 'admin.provisioned'
   | 'user.role_changed'

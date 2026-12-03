@@ -15,6 +15,7 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
+import type { ArticleKind } from '@/domain/listing';
 import type { RichNode } from '@/domain/rich-text';
 import { banks, categories, cities } from './catalog';
 import { files } from './content';
@@ -234,13 +235,12 @@ export const enquiries = pgTable(
   'enquiries',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    listingId: uuid('listing_id')
-      .notNull()
-      .references(() => listings.id, { onDelete: 'cascade' }),
+    /** Empty for a message from the contact page. */
+    listingId: uuid('listing_id').references(() => listings.id, { onDelete: 'cascade' }),
     userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
     fullName: varchar('full_name', { length: 120 }).notNull(),
     email: varchar('email', { length: 320 }).notNull(),
-    phone: varchar('phone', { length: 20 }).notNull(),
+    phone: varchar('phone', { length: 20 }),
     message: text('message'),
     status: enquiryStatusEnum('status').notNull().default('new'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -251,11 +251,13 @@ export const enquiries = pgTable(
   ],
 );
 
-/** Editorial content for the "Latest News" rail. */
+/** The blog and the case studies. */
 export const articles = pgTable(
   'articles',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+    /** Which section it is in (`ARTICLE_SECTION`). */
+    kind: varchar('kind', { length: 20 }).$type<ArticleKind>().notNull().default('article'),
     slug: varchar('slug', { length: 200 }).notNull(),
     title: varchar('title', { length: 200 }).notNull(),
     excerpt: varchar('excerpt', { length: 400 }),

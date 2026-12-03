@@ -1,8 +1,5 @@
 import { expect, test } from './helpers';
 
-/** Linked from the footer, but waiting for the owner's own details. Remove each as it is built. */
-const NOT_WRITTEN_YET = ['/about', '/case-studies', '/contact'];
-
 test('every internal link leads somewhere, and no two pages share a title', async ({ page }) => {
   test.setTimeout(300_000);
   const seen = new Set(['/']);
@@ -39,7 +36,7 @@ test('every internal link leads somewhere, and no two pages share a title', asyn
   }
 
   expect(seen.size).toBeGreaterThan(100);
-  expect(broken.sort()).toEqual(NOT_WRITTEN_YET);
+  expect(broken).toEqual([]);
 });
 
 test('bank and city pages describe their own auctions', async ({ page }) => {

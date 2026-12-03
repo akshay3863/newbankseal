@@ -4,6 +4,7 @@ import { SectionPage } from '@/components/layout/section-page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Pagination } from '@/components/ui/pagination';
+import { ARTICLE_SECTION } from '@/domain/listing';
 import { DataTable } from '@/features/admin/components/data-table';
 import { formatDate } from '@/lib/format';
 import { readSearchParams, type SearchParams } from '@/lib/search-params';
@@ -27,7 +28,7 @@ export default async function AdminArticlesPage({ searchParams }: { searchParams
         </Button>
       }
     >
-      <DataTable label="Articles" columns={['Article', 'Status', 'Updated']} empty="Nothing here yet.">
+      <DataTable label="Articles" columns={['Article', 'Section', 'Status', 'Updated']} empty="Nothing here yet.">
         {result.items.map((row) => (
           <tr key={row.id}>
             <td>
@@ -35,6 +36,7 @@ export default async function AdminArticlesPage({ searchParams }: { searchParams
                 {row.title}
               </Link>
             </td>
+            <td className="whitespace-nowrap">{ARTICLE_SECTION[row.kind].label}</td>
             <td className="whitespace-nowrap">
               <Badge tone={row.publishedAt ? 'success' : 'neutral'}>{row.publishedAt ? 'Published' : 'Draft'}</Badge>
             </td>

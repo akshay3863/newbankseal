@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { APPLICATION_STATUS_LABEL, EMPLOYMENT_LABEL, WORKPLACE_LABEL } from '@/domain/job';
-import { INDIAN_STATES } from '@/domain/listing';
+import { ARTICLE_SECTION, INDIAN_STATES } from '@/domain/listing';
+import { MESSAGE_STATUS_LABEL } from '@/domain/message';
 import { RICH_NODE_TYPES, toPlainText, type RichNode } from '@/domain/rich-text';
 import { adminSlugSchema } from './admin-listing';
-import { fullNameSchema, phoneSchema } from './auth';
+import { emailSchema, fullNameSchema, phoneSchema } from './auth';
 
 /** Articles, jobs and job applications. */
 
@@ -39,6 +40,8 @@ const nodeSchema: z.ZodType<RichNode> = z.object({
 export const richTextSchema = nodeSchema.refine((node) => node.type === 'doc', 'Write something first');
 const requiredText = richTextSchema.refine((node) => toPlainText(node).length > 0, 'Write something first');
 
+const keys = <T extends string>(options: Record<T, unknown>) => z.enum(Object.keys(options) as [T, ...T[]]);
+
 const optional = (max: number) =>
   z
     .string()
@@ -59,6 +62,7 @@ const pageFields = {
 export const articleSchema = z
   .object({
     ...pageFields,
+    kind: keys(ARTICLE_SECTION),
     title: z.string().trim().min(5, 'Use at least 5 characters').max(200),
     excerpt: z.string().trim().min(20, 'Describe the article in a sentence or two').max(400),
     // Stock photographs come only from dummy data; new covers are uploaded.
@@ -67,7 +71,6 @@ export const articleSchema = z
   .strict();
 
 const yearlyPay = z.number().int('Use whole rupees').min(1).max(1_000_000_000).nullable();
-const keys = <T extends string>(labels: Record<T, string>) => z.enum(Object.keys(labels) as [T, ...T[]]);
 
 export const jobSchema = z
   .object({
@@ -99,6 +102,22 @@ export const applySchema = z
   })
   .strict();
 
+/** The contact page. */
+export const contactSchema = z
+  .object({
+    fullName: fullNameSchema,
+    email: emailSchema,
+    phone: phoneSchema.or(z.literal('')).transform((value) => value || null),
+    message: z.string().trim().min(10, 'Write at least a sentence').max(3000, 'Keep this under 3000 characters'),
+  })
+  .strict();
+
+export const messageStatusSchema = z.object({ status: keys(MESSAGE_STATUS_LABEL) }).strict();
+export const messageQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(500).default(1),
+  status: keys(MESSAGE_STATUS_LABEL).optional(),
+});
+
 export const updateApplicationSchema = z
   .object({ status: keys(APPLICATION_STATUS_LABEL), note: optional(2000) })
   .strict();
@@ -115,4 +134,6 @@ export type ArticleInput = z.infer<typeof articleSchema>;
 export type JobInput = z.infer<typeof jobSchema>;
 export type ApplyInput = z.infer<typeof applySchema>;
 export type UpdateApplicationInput = z.infer<typeof updateApplicationSchema>;
+export type ContactInput = z.infer<typeof contactSchema>;
+export type MessageQuery = z.infer<typeof messageQuerySchema>;
 export type ApplicationQuery = z.infer<typeof applicationQuerySchema>;

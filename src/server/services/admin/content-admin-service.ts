@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { AdminApplication, AdminArticle, AdminContentRow, AdminJob, AdminJobRow } from '@/domain/admin/content';
+import type { AdminApplication, AdminArticle, AdminArticleRow, AdminJob, AdminJobRow } from '@/domain/admin/content';
 import type { PaginatedResult } from '@/domain/api';
 import { toPlainText } from '@/domain/rich-text';
 import { unwrapDatabaseError } from '@/lib/database-error';
@@ -52,7 +52,7 @@ async function pageColumns(
 
 // --- Articles ---------------------------------------------------------------------------
 
-export async function listArticles(session: Session, page: number): Promise<PaginatedResult<AdminContentRow>> {
+export async function listArticles(session: Session, page: number): Promise<PaginatedResult<AdminArticleRow>> {
   requirePermission(session, 'content:manage');
   return repo.findAdminArticles(page);
 }
@@ -70,6 +70,8 @@ export async function saveArticle(session: Session, id: string | null, input: Ar
   const words = toPlainText(input.content).split(/\s+/).length;
   const saved = await repo.saveArticle(id, {
     ...(await pageColumns('article', input, current)),
+    // Part of the address, so fixed while published, like the slug.
+    kind: current?.publishedAt ? current.kind : input.kind,
     excerpt: input.excerpt,
     coverImageUrl: input.coverImageUrl,
     readMinutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)),

@@ -1,11 +1,12 @@
 import type { MetadataRoute } from 'next';
+import { ARTICLE_SECTION } from '@/domain/listing';
 import { clientEnv } from '@/lib/env';
 import { getSitemapData } from '@/server/services/catalog-service';
 
 /** Built on request (and cached for an hour), because a build may have no database. */
 export const dynamic = 'force-dynamic';
 
-const PAGES = ['/', '/explore', '/banks', '/cities', '/blog', '/careers', '/pricing', '/help/faq', '/privacy', '/terms'];
+const PAGES = ['/', '/explore', '/banks', '/cities', '/blog', '/case-studies', '/careers', '/about', '/contact', '/pricing', '/help/faq', '/privacy', '/terms'];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { listings, banks, cities, articles, jobs } = await getSitemapData();
@@ -16,7 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...banks.map((slug) => ({ url: url(`/banks/${slug}`) })),
     ...cities.map((slug) => ({ url: url(`/cities/${slug}`) })),
     ...jobs.map((slug) => ({ url: url(`/careers/${slug}`) })),
-    ...articles.map(({ slug, publishedAt }) => ({ url: url(`/blog/${slug}`), lastModified: publishedAt ?? undefined })),
+    ...articles.map(({ kind, slug, publishedAt }) => ({ url: url(`${ARTICLE_SECTION[kind].path}/${slug}`), lastModified: publishedAt ?? undefined })),
     ...listings.map(({ slug, lastModified }) => ({ url: url(`/listings/${slug}`), lastModified })),
   ];
 }
