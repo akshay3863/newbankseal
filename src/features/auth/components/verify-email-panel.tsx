@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { requestApi } from '@/lib/csrf-client';
 import { useLinkToken } from '../use-link-token';
 import { AuthHeading } from './auth-heading';
-import { FormAlert } from './form-alert';
+import { FormAlert } from '@/components/ui/form-alert';
 
 /**
  * Confirm an email address. The token is used on a button press, never on page load: mail

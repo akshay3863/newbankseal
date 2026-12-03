@@ -10,8 +10,8 @@ import { Input } from '@/components/ui/input';
 import { requestApi } from '@/lib/csrf-client';
 import { siteConfig } from '@/lib/site-config';
 import { isSafeRedirectPath, signInSchema } from '@/lib/validation/auth';
-import { FormAlert } from './form-alert';
-import { FormCheckbox } from './form-checkbox';
+import { FormAlert } from '@/components/ui/form-alert';
+import { FormCheckbox } from '@/components/ui/form-checkbox';
 import { PasswordInput } from './password-input';
 
 /**

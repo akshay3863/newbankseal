@@ -6,9 +6,11 @@ import type { AdminListingImage } from '@/domain/admin/listing';
 import type { VerifiedListingAsset } from '@/domain/admin/media';
 import { LISTING_IMAGE_POLICY } from '@/domain/media';
 import { conflict, notFound, validationFailed } from '@/lib/errors';
+import { logger } from '@/lib/logger';
 import { isListingAssetId, type UpdateListingImageInput } from '@/lib/validation/admin-media';
 import { requirePermission } from '@/server/auth/rbac';
 import type { SessionContext } from '@/server/auth/session';
+import { deleteAsset, listUploadsBefore } from '@/server/media/cloudinary';
 import { lockListing } from '@/server/repositories/admin-listing-repository';
 import * as media from '@/server/repositories/listing-media-repository';
 import { auditAdmin, invalidatePublicCache, uniqueViolationOn, type AdminContext } from './shared';
@@ -16,9 +18,9 @@ import { auditAdmin, invalidatePublicCache, uniqueViolationOn, type AdminContext
 /**
  * Listing images, on the database side (ADR D15). Admin's media module signs uploads
  * and verifies each asset with Cloudinary; this service records the verified asset,
- * orders it, and forgets it. It never talks to Cloudinary: deleting the file is the
- * caller's job, after this commits, using the public id returned — and an asset whose
- * delete fails is an orphan the media-cleanup job finds later.
+ * orders it, and forgets it. Deleting the file itself is the caller's job, after this
+ * commits, using the public id returned. A delete that fails, or an upload that was never
+ * attached, is left for `purgeUnattachedUploads`.
  */
 
 type Session = SessionContext | null;
@@ -163,4 +165,21 @@ export async function deleteListingImage(
     images: outcome.remaining.map((image, position) => toAdminImage({ ...image, position })),
     removedPublicId: outcome.publicId,
   };
+}
+
+const UNATTACHED_GRACE_MS = 24 * 60 * 60_000;
+
+/** Daily job: delete uploads no listing uses, once a day has passed for someone to attach them. */
+export async function purgeUnattachedUploads(): Promise<{ deleted: number }> {
+  const uploads = await listUploadsBefore(new Date(Date.now() - UNATTACHED_GRACE_MS));
+  const attached = await media.findAttachedAssets(uploads);
+  const orphans = uploads.filter((publicId) => !attached.has(publicId));
+  // Many uploads and not one in use means this is the wrong database for this Cloudinary
+  // account, such as a preview deployment. Deleting then would empty the live site.
+  if (attached.size === 0 && orphans.length > 20) {
+    logger.error('media.cleanup_refused', { uploads: uploads.length });
+    return { deleted: 0 };
+  }
+  for (const publicId of orphans) await deleteAsset(publicId);
+  return { deleted: orphans.length };
 }

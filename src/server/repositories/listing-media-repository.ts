@@ -1,7 +1,8 @@
 import 'server-only';
 
-import { asc, eq } from 'drizzle-orm';
-import { listingImages, type ListingImage } from '@/db/schema';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { db } from '@/db/client';
+import { listingImages, listings, type ListingImage } from '@/db/schema';
 import type { WriteTx } from '@/db/transaction';
 
 /**
@@ -16,6 +17,17 @@ export async function findImages(tx: WriteTx, listingId: string): Promise<Listin
     .from(listingImages)
     .where(eq(listingImages.listingId, listingId))
     .orderBy(asc(listingImages.position), asc(listingImages.createdAt), asc(listingImages.id));
+}
+
+/** Which of these Cloudinary assets a listing still uses. A deleted listing uses none. */
+export async function findAttachedAssets(publicIds: readonly string[]): Promise<Set<string>> {
+  if (publicIds.length === 0) return new Set();
+  const rows = await db
+    .select({ publicId: listingImages.cloudinaryPublicId })
+    .from(listingImages)
+    .innerJoin(listings, eq(listings.id, listingImages.listingId))
+    .where(and(inArray(listingImages.cloudinaryPublicId, [...publicIds]), isNull(listings.deletedAt)));
+  return new Set(rows.flatMap((row) => (row.publicId ? [row.publicId] : [])));
 }
 
 export async function insertImage(tx: WriteTx, values: typeof listingImages.$inferInsert): Promise<ListingImage> {

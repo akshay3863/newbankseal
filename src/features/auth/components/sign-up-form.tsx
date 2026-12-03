@@ -9,8 +9,8 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { requestApi } from '@/lib/csrf-client';
 import { signUpSchema } from '@/lib/validation/auth';
-import { FormAlert } from './form-alert';
-import { FormCheckbox } from './form-checkbox';
+import { FormAlert } from '@/components/ui/form-alert';
+import { FormCheckbox } from '@/components/ui/form-checkbox';
 import { PasswordInput } from './password-input';
 import { PasswordStrength } from './password-strength';
 

@@ -2,7 +2,7 @@ import 'server-only';
 
 import { and, asc, eq, ilike, ne, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db/client';
-import { banks, cities, listings, type Bank, type City } from '@/db/schema';
+import { banks, categories, cities, listings, type Bank, type City } from '@/db/schema';
 import type { AdminBank, AdminCity } from '@/domain/admin/catalog';
 import { escapeLike, publicScope } from './listing-repository';
 
@@ -109,6 +109,14 @@ export async function insertBank(values: typeof banks.$inferInsert): Promise<str
 export async function updateBankRow(id: string, values: Partial<typeof banks.$inferInsert>): Promise<boolean> {
   const rows = await db.update(banks).set(values).where(eq(banks.id, id)).returning({ id: banks.id });
   return rows.length > 0;
+}
+
+/** Categories are fixed reference data; the listing form only needs to name them. */
+export async function findCategoryOptions(): Promise<Array<{ id: string; name: string }>> {
+  return db
+    .select({ id: categories.id, name: categories.name })
+    .from(categories)
+    .orderBy(asc(categories.displayOrder), asc(categories.name));
 }
 
 // --- Cities ---------------------------------------------------------------------------

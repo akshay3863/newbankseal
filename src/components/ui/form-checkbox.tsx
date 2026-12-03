@@ -1,12 +1,14 @@
-/** A labelled checkbox for the auth forms. Read its value as `formData.get(name) === 'on'`. */
+/** A labelled checkbox for forms. Read its value as `formData.get(name) === 'on'`. */
 export function FormCheckbox({
   name,
   label,
   error,
+  defaultChecked,
 }: {
   name: string;
   label: React.ReactNode;
   error?: string;
+  defaultChecked?: boolean;
 }) {
   return (
     <div>
@@ -16,6 +18,7 @@ export function FormCheckbox({
         <input
           type="checkbox"
           name={name}
+          defaultChecked={defaultChecked}
           aria-invalid={Boolean(error)}
           className="mt-0.5 size-4 shrink-0 rounded border-border-strong text-brand-600 focus-visible:ring-2 focus-visible:ring-brand-500/30"
         />

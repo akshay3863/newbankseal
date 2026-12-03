@@ -32,3 +32,6 @@ export interface AdminCity {
   isPopular: boolean;
   listingCount: number;
 }
+
+/** Choices for the listing form, as a select takes them. */
+export type ListingFormOptions = Record<'banks' | 'cities' | 'categories', Array<{ value: string; label: string }>>;

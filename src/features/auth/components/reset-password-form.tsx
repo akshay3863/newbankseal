@@ -8,7 +8,7 @@ import { requestApi } from '@/lib/csrf-client';
 import { resetPasswordSchema } from '@/lib/validation/auth';
 import { useLinkToken } from '../use-link-token';
 import { AuthHeading } from './auth-heading';
-import { FormAlert } from './form-alert';
+import { FormAlert } from '@/components/ui/form-alert';
 import { PasswordInput } from './password-input';
 import { PasswordStrength } from './password-strength';
 

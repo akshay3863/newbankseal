@@ -9,6 +9,7 @@ import {
   type AdminListingRow,
   type AdminListingStats,
 } from '@/domain/admin/listing';
+import type { AdminActivity } from '@/domain/admin/activity';
 import type { PaginatedResult } from '@/domain/api';
 import { deriveAuctionStatus, type AuctionEvent } from '@/domain/auction';
 import { canTransition, type ListingStatus } from '@/domain/listing-status';
@@ -24,6 +25,7 @@ import {
 } from '@/lib/validation/admin-listing';
 import { requirePermission } from '@/server/auth/rbac';
 import type { SessionContext } from '@/server/auth/session';
+import { findRecentActivity } from '@/server/repositories/admin-activity-repository';
 import * as repo from '@/server/repositories/admin-listing-repository';
 import type { AuditAction } from '@/server/services/audit-service';
 import { auditAdmin, differs, invalidatePublicCache, toSlug, uniqueViolationOn, type AdminContext } from './shared';
@@ -66,6 +68,12 @@ export async function listAdminListings(
 export async function getAdminListingStats(session: Session): Promise<AdminListingStats> {
   requirePermission(session, 'listing:read_any');
   return repo.countAdminListingStats();
+}
+
+/** Latest editorial changes, for the dashboard. */
+export async function getRecentActivity(session: Session): Promise<AdminActivity[]> {
+  requirePermission(session, 'audit:read');
+  return findRecentActivity(12);
 }
 
 export async function getAdminListing(session: Session, id: string): Promise<AdminListingDetail> {

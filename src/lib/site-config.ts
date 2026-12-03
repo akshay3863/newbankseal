@@ -13,10 +13,11 @@ export const siteConfig = {
   /**
    * Routes that draw their own full-screen shell and render without the site header
    * and footer (see `SiteChrome`). Matched as a prefix, so `/sign-in/x` is covered too.
+   * `/admin` has its own navigation.
    * Every page in `src/app/(auth)` must be listed: its layout fills the whole viewport
    * and would sit under a header it no longer leaves room for. A test holds that.
    */
-  chromelessPaths: ['/sign-in', '/sign-up', '/forgot-password', '/reset-password', '/verify-email'],
+  chromelessPaths: ['/admin', '/sign-in', '/sign-up', '/forgot-password', '/reset-password', '/verify-email'],
 
   primaryNav: [
     { label: 'Explore', href: '/explore' },

@@ -1,8 +1,6 @@
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import type { ExploreQuery } from '@/lib/validation/listing';
-import { buildExploreHref } from '../lib/href';
 
 /**
  * Page navigation.
@@ -11,12 +9,12 @@ import { buildExploreHref } from '../lib/href';
  * window is condensed with ellipses around the current page so a 50-page result set
  * doesn't produce 50 controls.
  */
-export function ExplorePagination({
-  query,
+export function Pagination({
+  hrefFor,
   page,
   totalPages,
 }: {
-  query: ExploreQuery;
+  hrefFor: (page: number) => string;
   page: number;
   totalPages: number;
 }) {
@@ -25,7 +23,7 @@ export function ExplorePagination({
   return (
     <nav aria-label="Pagination" className="flex items-center justify-center gap-1.5 pt-2">
       <Step
-        href={buildExploreHref(query, { page: page - 1 })}
+        href={hrefFor(page - 1)}
         disabled={page <= 1}
         label="Previous page"
         icon={ChevronLeft}
@@ -39,7 +37,7 @@ export function ExplorePagination({
         ) : (
           <Link
             key={entry}
-            href={buildExploreHref(query, { page: entry })}
+            href={hrefFor(entry)}
             aria-current={entry === page ? 'page' : undefined}
             aria-label={`Page ${entry}`}
             className={cn(
@@ -55,7 +53,7 @@ export function ExplorePagination({
       )}
 
       <Step
-        href={buildExploreHref(query, { page: page + 1 })}
+        href={hrefFor(page + 1)}
         disabled={page >= totalPages}
         label="Next page"
         icon={ChevronRight}

@@ -5,8 +5,9 @@ import { ChevronRight } from 'lucide-react';
 import { Container } from '@/components/ui/container';
 import { AdSlot } from '@/features/explore/components/ad-slot';
 import { ExploreFilters } from '@/features/explore/components/explore-filters';
-import { ExplorePagination } from '@/features/explore/components/explore-pagination';
+import { Pagination } from '@/components/ui/pagination';
 import { ExploreSidebar } from '@/features/explore/components/explore-sidebar';
+import { buildExploreHref } from '@/features/explore/lib/href';
 import { ListingRow } from '@/features/explore/components/listing-row';
 import { clientEnv } from '@/lib/env';
 import { formatCount } from '@/lib/format';
@@ -104,7 +105,11 @@ export default async function ExplorePage({
             ))
           )}
 
-          <ExplorePagination query={query} page={results.page} totalPages={results.totalPages} />
+          <Pagination
+            page={results.page}
+            totalPages={results.totalPages}
+            hrefFor={(page) => buildExploreHref(query, { page })}
+          />
         </div>
 
         <ExploreSidebar

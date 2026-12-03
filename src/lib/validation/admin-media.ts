@@ -23,6 +23,17 @@ const publicId = z
   .max(255)
   .regex(/^[A-Za-z0-9_/-]+$/, 'Invalid image');
 
+/** Size and type here give early feedback; the upload itself is checked afterwards. */
+export const signListingUploadSchema = z
+  .object({
+    listingId: z.string().uuid(),
+    mimeType: z.enum(LISTING_IMAGE_POLICY.allowedMimeTypes, {
+      errorMap: () => ({ message: 'Use a JPEG, PNG, WebP or AVIF image' }),
+    }),
+    bytes: z.number().int().min(1).max(LISTING_IMAGE_POLICY.maxBytes, 'Use an image of up to 10 MB'),
+  })
+  .strict();
+
 export const attachListingImageSchema = z.object({ publicId, alt: alt.optional() }).strict();
 
 export const updateListingImageSchema = z

@@ -1,0 +1,56 @@
+import type { Metadata } from 'next';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { FormSelect } from '@/components/ui/form-select';
+import { Input } from '@/components/ui/input';
+import { Pagination } from '@/components/ui/pagination';
+import { ROLE_LABEL, USER_STATUS_LABEL } from '@/domain/admin/user';
+import { AdminPage } from '@/features/admin/components/admin-page';
+import { DataTable } from '@/features/admin/components/data-table';
+import { formatCount, formatDate } from '@/lib/format';
+import { readSearchParams, withParams, type SearchParams } from '@/lib/search-params';
+import { adminUserQuerySchema } from '@/lib/validation/admin-user';
+import { requirePagePermission } from '@/server/auth/current-user';
+import { listAdminUsers } from '@/server/services/admin/user-admin-service';
+
+export const metadata: Metadata = { title: 'Users' };
+
+const STATUS_OPTIONS = Object.entries(USER_STATUS_LABEL).map(([value, label]) => ({ value, label }));
+
+export default async function AdminUsersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const session = await requirePagePermission('user:read_any', '/admin/users');
+  const params = await searchParams;
+  const query = readSearchParams(adminUserQuerySchema, params);
+  const result = await listAdminUsers(session, query);
+
+  return (
+    <AdminPage title="Users" description={`${formatCount(result.total)} ${result.total === 1 ? 'user' : 'users'}`}>
+      <form key={JSON.stringify(query)} className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_13rem_auto]">
+        <Input name="q" type="search" aria-label="Search" placeholder="Name or email" defaultValue={query.q} />
+        <FormSelect name="status" aria-label="Status" options={STATUS_OPTIONS} defaultValue={query.status} noChoice="Any status" />
+        <Button type="submit" variant="outline">
+          Filter
+        </Button>
+      </form>
+      <DataTable label="Users" columns={['User', 'Role', 'Status', 'Registered', 'Last sign-in']} empty="No users match.">
+        {result.items.map((user) => (
+          <tr key={user.id}>
+            <td>
+              <p className="font-medium text-ink-900">{user.fullName}</p>
+              <p className="text-xs text-ink-500">{user.email}</p>
+            </td>
+            <td>{ROLE_LABEL[user.role]}</td>
+            <td className="space-x-1 whitespace-nowrap">
+              <Badge tone={user.status === 'active' ? 'success' : 'warning'}>{USER_STATUS_LABEL[user.status]}</Badge>
+              {user.emailVerified ? null : <Badge>Email not confirmed</Badge>}
+              {user.locked ? <Badge tone="danger">Locked out</Badge> : null}
+            </td>
+            <td className="whitespace-nowrap">{formatDate(user.createdAt)}</td>
+            <td className="whitespace-nowrap">{user.lastLoginAt ? formatDate(user.lastLoginAt) : 'Never'}</td>
+          </tr>
+        ))}
+      </DataTable>
+      <Pagination page={result.page} totalPages={result.totalPages} hrefFor={(page) => withParams('/admin/users', params, { page })} />
+    </AdminPage>
+  );
+}

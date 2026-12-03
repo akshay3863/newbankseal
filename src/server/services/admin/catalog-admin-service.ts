@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { AdminBank, AdminCity } from '@/domain/admin/catalog';
+import type { AdminBank, AdminCity, ListingFormOptions } from '@/domain/admin/catalog';
 import { stateSlug } from '@/domain/listing';
 import { AppError, notFound, validationFailed } from '@/lib/errors';
 import type {
@@ -29,6 +29,21 @@ type Session = SessionContext | null;
 /** A duplicate, reported against the field the admin can fix. */
 function duplicate(field: string, message: string): AppError {
   return new AppError('CONFLICT', message, { expose: true, fieldErrors: { [field]: [message] } });
+}
+
+/** Choices for the listing form. */
+export async function getListingFormOptions(session: Session): Promise<ListingFormOptions> {
+  requirePermission(session, 'listing:create');
+  const [bankRows, cityRows, categoryRows] = await Promise.all([
+    repo.findAdminBanks(),
+    repo.findAdminCities({}),
+    repo.findCategoryOptions(),
+  ]);
+  return {
+    banks: bankRows.map((bank) => ({ value: bank.id, label: bank.name })),
+    cities: cityRows.map((city) => ({ value: city.id, label: `${city.name}, ${city.state}` })),
+    categories: categoryRows.map((category) => ({ value: category.id, label: category.name })),
+  };
 }
 
 // --- Banks ----------------------------------------------------------------------------

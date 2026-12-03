@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { requestApi } from '@/lib/csrf-client';
 import { forgotPasswordSchema } from '@/lib/validation/auth';
 import { AuthHeading } from './auth-heading';
-import { FormAlert } from './form-alert';
+import { FormAlert } from '@/components/ui/form-alert';
 
 /**
  * Ask for a reset link. The confirmation reads the same whether or not the address has an
