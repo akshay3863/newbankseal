@@ -3,8 +3,8 @@ import type { ApiFailure } from '@/domain/api';
 import { parseCloudinaryUrl } from '@/lib/cloudinary-url';
 import { CSRF_COOKIE } from '@/lib/csrf-constants';
 import { safeMessage } from '@/lib/errors';
-import { isSafeMethod } from '@/server/security/csrf';
-import { hmacSign, randomToken } from '@/server/security/crypto';
+import { isSafeMethod, issueCsrfToken, isValidCsrfToken } from '@/server/security/csrf';
+import { randomToken } from '@/server/security/crypto';
 
 /**
  * Edge middleware. Runs before every non-static request.
@@ -12,7 +12,7 @@ import { hmacSign, randomToken } from '@/server/security/crypto';
  * Responsibilities, in order:
  *  1. stamp a request id used to correlate logs and audit rows;
  *  2. reject cross-origin state-changing requests early (cheap, before any DB work);
- *  3. mint a CSRF cookie for sessions that don't have one;
+ *  3. mint a CSRF cookie for browsers without a valid one;
  *  4. emit a nonce-based Content-Security-Policy.
  *
  * Deliberately does NOT do authentication. Middleware cannot reach the database, so a
@@ -124,21 +124,19 @@ export async function middleware(request: NextRequest) {
   const response = NextResponse.next({ request: { headers: requestHeaders } });
 
   // --- 3. CSRF cookie --------------------------------------------------------
-  if (!request.cookies.has(CSRF_COOKIE)) {
-    const secret = process.env.CSRF_SECRET;
-    if (secret && secret.length >= 32) {
-      const value = randomToken(32);
-      const token = `${value}.${await hmacSign(secret, value)}`;
-      response.cookies.set(CSRF_COOKIE, token, {
-        // Readable by our own script so it can populate the x-csrf-token header.
-        // Carries no authority by itself.
-        httpOnly: false,
-        secure: isProduction,
-        sameSite: 'lax',
-        path: '/',
-        maxAge: 60 * 60 * 8,
-      });
-    }
+  // Also replaces one signed with another key, left from before CSRF_SECRET changed or by
+  // another site on localhost. Every form would fail until it expired.
+  const secret = process.env.CSRF_SECRET;
+  if (secret && secret.length >= 32 && !(await isValidCsrfToken(secret, request.cookies.get(CSRF_COOKIE)?.value))) {
+    response.cookies.set(CSRF_COOKIE, await issueCsrfToken(secret), {
+      // Readable by our own script so it can populate the x-csrf-token header.
+      // Carries no authority by itself.
+      httpOnly: false,
+      secure: isProduction,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 8,
+    });
   }
 
   // --- 4. Content-Security-Policy -------------------------------------------

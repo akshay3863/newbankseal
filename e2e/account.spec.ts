@@ -79,3 +79,9 @@ test('settings change the name and list this device', async ({ page }) => {
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await expect(page.getByText('This device')).toBeVisible();
 });
+
+test('a security cookie signed with another key is replaced, not refused', async ({ page, context }) => {
+  // Left by another site on localhost, or from before CSRF_SECRET was changed.
+  await context.addCookies([{ name: 'bs.csrf', value: 'stale.signature', domain: 'localhost', path: '/' }]);
+  await signIn(page, BUYER);
+});
