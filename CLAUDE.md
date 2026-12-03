@@ -101,7 +101,8 @@ which workstream owns which files.
 - Email verification and password reset are scaffolded (`verification_tokens` table)
   but not built. Send through `getEmailProvider()` in `src/server/email` — it logs in
   development; SES arrives with workstream 06.
-- Denormalised counters (`cities.listing_count`, `banks.listing_count`) are refreshed by
-  the seed only — they need a scheduled job.
+- Denormalised counters (`cities.listing_count`, `banks.listing_count`,
+  `categories.listing_count`) are recounted by `refreshCatalogCounters()` in
+  `catalog-service.ts`, but nothing schedules it yet — it needs a cron route (06).
 - `/banks/[slug]` is linked from the homepage and the detail page but not yet built.
   The user menu's `/watchlist` link 404s until `/account` exists.

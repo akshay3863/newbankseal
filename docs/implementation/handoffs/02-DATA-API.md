@@ -6,6 +6,10 @@ Merged to `main` at `75c6527` on 2026-12-03 (PR #1, fast-forward), three commits
 - `09e5e6d` public and `/api/me` APIs
 - `0dc95a5` admin write service
 
+Continued on `main` afterwards:
+
+- `5877e1e` admin services for banks, cities, users and listing images, and the counter refresh
+
 Migration 0004 has **not** been run against any Neon database.
 
 ## 1. Summary and changed files
@@ -52,6 +56,18 @@ Migration 0004 has **not** been run against any Neon database.
   - `listAdminListings`, `getAdminListing`, `getAdminListingStats`;
   - `createListingDraft`, `updateListing`, `changeListingStatus`, `deleteListing`;
   - `addAuctionEvent`, `updateAuctionEvent`, `cancelAuctionEvent`.
+
+**Rest of the admin side** (`5877e1e`, all in `src/server/services/admin/`)
+- `catalog-admin-service.ts`:
+  - `listAdminBanks`, `createBank`, `updateBank` (`bank:manage`);
+  - `listAdminCities`, `createCity`, `updateCity` (`location:manage`).
+- `user-admin-service.ts`: `listAdminUsers` (`user:read_any`). It is read-only.
+- `listing-media-service.ts` (`media:manage`):
+  - `attachListingImage`, `updateListingImage` (description and position);
+  - `deleteListingImage`.
+- `shared.ts`: the slug, unique-violation, audit and cache helpers the services share.
+- `catalog-service.ts` adds `refreshCatalogCounters()`, an exact recount of the city, bank and category
+  counters, for a scheduled job.
 
 **APIs** (all `defineRoute`)
 
@@ -115,6 +131,32 @@ Migration 0004 has **not** been run against any Neon database.
   table.
 - A write that touches a public listing calls `revalidateTag('listings')`.
 
+*Banks and cities*
+- The slug is given or derived at creation and never changes afterwards. Saved searches store bank
+  and city slugs, and `/banks/[slug]` and `/cities/[slug]` are public URLs.
+- A duplicate name (case-insensitive) or slug is a 409 with `fieldErrors` on that field.
+- A city's `state` must be one of `INDIAN_STATES` (`src/domain/listing.ts`), the names the homepage
+  map uses.
+- A second city with the same name in another state gets the state in its slug, e.g.
+  `aurangabad-bihar`. The same name twice in one state is a 409.
+- `listingCount` in admin views is a live count of published listings.
+- There is no delete. Listings reference both banks and cities with `on delete restrict`.
+
+*Users*
+- Named columns only: no password hash, phone or session data is ever selected.
+- `locked` means a sign-in lockout is in force now.
+
+*Listing images*
+- The browser names only the `publicId` it uploaded (`attachListingImageSchema`). Admin's media
+  module verifies it with Cloudinary and passes a `VerifiedListingAsset`
+  (`src/domain/admin/media.ts`) to `attachListingImage`.
+- The asset must sit in `bank-seal/listings/<listingId>/` and be served from `res.cloudinary.com`
+  (422 otherwise).
+- At most 20 images per listing, and each asset once (409 otherwise).
+- Positions stay 0…n-1. Moving an image shifts the others.
+- `deleteListingImage` returns `removedPublicId` for the caller to delete from Cloudinary after
+  commit. It is null for pre-Cloudinary seed images.
+
 **Migration needs**
 - 0004 must be applied to a Neon **development branch** first (`npm run db:migrate`). After that, run
   `npm run db:seed`.
@@ -128,7 +170,7 @@ Migration 0004 has **not** been run against any Neon database.
 |---|---|
 | `npm run typecheck` | clean |
 | `npm run lint` | clean |
-| `npm test` | 15 files, 139 tests passing |
+| `npm test` | 17 files, 153 tests passing |
 | `npm run build:check` | passes; the new routes are listed as dynamic |
 
 The Data tests run against PGlite (in-process Postgres) with the real migrations applied:
@@ -141,9 +183,19 @@ The Data tests run against PGlite (in-process Postgres) with the real migrations
 | `src/test/data-api.test.ts` | 16 | Route modules end to end: envelope, 400/401/403/404/422, isolation, CSRF |
 | `src/server/services/admin/listing-admin-service.test.ts` | 22 | Admin write rules, with the real audit writer and a forced slug race |
 | `src/lib/validation/admin-listing.test.ts` | 9 | IST conversion, notice URLs, cross-field rules |
+| `src/server/services/admin/catalog-media-user.test.ts` | 13 | Banks, cities, users, images and the counter refresh |
+| `src/domain/indian-states.test.ts` | 1 | `INDIAN_STATES` matches the map's GeoJSON |
 
-Two guards were mutation-checked: the parity test, and four admin rules (history lock, slug redirect,
-publish blockers, reserved slugs). Each broken rule failed a test.
+Three groups of guards were mutation-checked:
+- the parity test;
+- four listing rules: history lock, slug redirect, publish blockers, reserved slugs;
+- three rules from the second commit: upload folder, duplicate city, position rewrite.
+
+Each broken rule failed a test.
+
+The catalog tests found one real bug before it shipped. In a single-table select, drizzle drops table
+names from SQL expressions, so a correlated subquery's `banks.id` turned into the subquery's own
+`id`. Every live count came out as 0. The repository now joins a grouped count instead.
 
 **Not exercised:** `withTransaction` over a real Neon WebSocket pool. The tests substitute PGlite's
 transaction. The first manual QA step below covers it.
@@ -176,14 +228,10 @@ Run these on a Neon dev branch only.
 ## 5. Remaining work and cross-team requests
 
 **Still to do in 02**
-- Admin write services for banks, locations and users (ADR §5 lists them under
-  `src/server/services/admin/**`).
-- Repository writes for `listing_images`. The Cloudinary signing stays with Admin, in
-  `src/server/media/**`.
+- Apply 0004 to a Neon development branch and run manual QA step 1. This also exercises
+  `withTransaction` over a real connection.
 - A follow-up migration that drops the deprecated inline auction columns on `listings`, once 0004 has
   been verified on production data (D8 step 4).
-- A scheduled refresh of `cities.listing_count` and `banks.listing_count`. Only the seed updates them
-  today, as CLAUDE.md already notes. `/api/locations` counts live rows, so it is unaffected.
 
 **Requests to other workstreams**
 - **08 UI wiring:**
@@ -201,6 +249,14 @@ Run these on a Neon dev branch only.
   - PATCH `…/auctions/[auctionId]` should call `cancelAuctionEvent` for a cancel action and
     `updateAuctionEvent` otherwise.
   - Forms fill `datetime-local` inputs with `toIstInputValue`.
+  - For images, `POST …/media` takes `attachListingImageSchema`, verifies the `publicId` with
+    Cloudinary in `src/server/media/**`, then calls `attachListingImage`. `DELETE` calls
+    `deleteListingImage`, then removes `removedPublicId` from Cloudinary.
+  - Catalog param schema: `catalogIdParamSchema`. City and user table queries:
+    `adminCityQuerySchema`, `adminUserQuerySchema`.
+- **06 Notifications:** schedule `refreshCatalogCounters()` from a cron route under
+  `/api/internal/jobs/`. It is idempotent and writes only changed rows. Until then the homepage
+  counters show whatever the seed left.
 - **Integration:** please confirm ownership of `src/lib/validation/account.ts`. It holds the
   `/api/me` schemas. §5 gives Data `validation/{listing,admin-*}`, and this file sits next to them.
 - **Everyone:**

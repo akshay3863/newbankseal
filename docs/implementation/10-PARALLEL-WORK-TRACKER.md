@@ -39,7 +39,7 @@ suggested above. Each workstream's handoff and this board are the record of what
 ## Progress board
 - [x] Audit + contracts approved — `01A-FOUNDATION-ADR.md`, merged to `main` 2026-12-03
 - [x] Schema and migrations merged — migration 0004, merged to `main` at `75c6527` on 2026-12-03 (PR #1). Not yet applied to any Neon branch. Handoff: `handoffs/02-DATA-API.md`
-- [x] Public APIs merged — with the listing and auction admin write service, same merge. The bank, location, user and media-row admin services are still to do, on `main`
+- [x] Public APIs merged — with the listing and auction admin write service, same merge. The bank, city, user and listing-image admin services followed on `main` (`5877e1e`). 02 is complete apart from applying 0004 to Neon and the later column drop
 - [ ] Auth merged
 - [ ] Admin merged
 - [ ] User dashboard merged
