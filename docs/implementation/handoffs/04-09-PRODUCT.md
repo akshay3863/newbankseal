@@ -52,4 +52,4 @@ These need accounts we did not use. Their logic is tested against stand-ins.
 - People apply at `/careers/<job>` and follow their applications in `/account/applications`. One application per job.
 - A job with applications cannot be deleted, only unpublished.
 - Applicants are not emailed when their status changes.
-- Migration 0005 is needed.
+- Migration 0005 and the dummy data were applied to production on 2026-12-03.

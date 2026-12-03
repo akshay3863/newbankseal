@@ -106,8 +106,8 @@ which workstream owns which files.
 
 ## Known follow-ups
 
-- `docs/deployment/README.md` has the launch list. Above all: the production database holds sample
-  listings that are not marked as demonstration data.
+- `docs/deployment/README.md` has the launch list. Above all: the production database holds only
+  dummy listings, for testing.
 - The next migration should drop the `listing_count` columns and the inline auction columns on
   `listings`, neither of which is read, and add `sessions.persistent` (`session.ts`).
 - Images without a Cloudinary id are sample photographs from a stock host.

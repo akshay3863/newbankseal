@@ -4,16 +4,12 @@ Hosted on Vercel, with Neon for the database, Cloudinary for images and Amazon S
 
 ## Before the first launch
 
-- [ ] **Deal with the sample listings.** On 2026-12-03 the production database held 32 listings, all of
-      them our sample data but with ordinary references (`BS-…`). Visitors and Google would take them for real
-      auctions. Either unpublish them in `/admin`, or run `npx tsx --env-file=.env.local src/db/seed.ts`, which marks
-      them as demonstration data (and adds about 170 more).
+- [ ] **Remove the dummy listings.** All 200 listings in the production database are dummy data (`DEMO-…` references),
+      there for testing. They are kept out of search engines, but visitors can see them. Unpublish them in `/admin`.
 - [ ] Set the environment variables below in Vercel, for Production and Preview separately.
 - [ ] Create the first admin: `npm run admin:create`. It writes to the database named in `.env.local`.
 - [ ] Replace the placeholder contact in `src/features/legal/privacy-policy.ts`. The account deletion
       instructions in `/account/settings` point to it.
-- [ ] Run migration 0005. Until then article pages, `/careers`, the sitemap and their admin pages fail. It only adds tables
-      and columns, so the code already running is unaffected.
 - [ ] Replace the dummy articles and jobs with real ones, in `/admin`. Dummy ones carry a hidden mark that keeps them out
       of search engines, and editing one does not remove it: delete it and write a new one.
 - [ ] Write the three pages the footer links to: About, Case Studies and Contact.
