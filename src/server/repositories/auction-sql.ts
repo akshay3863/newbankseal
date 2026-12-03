@@ -109,7 +109,7 @@ export const displayAuction = {
 
 /** Raw column of the display auction, for WHERE and ORDER BY clauses. */
 export function displayAuctionColumn(
-  column: 'id' | 'status' | 'reserve_price_paise' | 'starts_at' | 'notice_url',
+  column: 'id' | 'status' | 'reserve_price_paise' | 'starts_at' | 'emd_deadline_at' | 'notice_url',
 ): SQL {
   return da(column);
 }

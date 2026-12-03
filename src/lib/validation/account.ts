@@ -86,6 +86,9 @@ export const savedListingsQuerySchema = z.object({
   perPage: z.coerce.number().int().min(1).max(50).default(12),
 });
 
+/** The signature inside is checked by the server; this only bounds what it has to read. */
+export const unsubscribeQuerySchema = z.object({ token: z.string().max(200).optional() });
+
 export type CreateSavedSearchInput = z.infer<typeof createSavedSearchSchema>;
 export type UpdateSavedSearchInput = z.infer<typeof updateSavedSearchSchema>;
 export type UpdateNotificationPreferenceInput = z.infer<typeof updateNotificationPreferenceSchema>;

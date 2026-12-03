@@ -25,7 +25,12 @@ spawn('npx', ['next', 'dev', '-p', port], {
     DATABASE_URL_UNPOOLED: nowhere,
     APP_URL: origin,
     NEXT_PUBLIC_APP_URL: origin,
+    // Needs no `.env.local`, so it also runs in CI and on a fresh checkout.
+    SESSION_SECRET: 'demo-session-secret-for-local-use-only',
+    CSRF_SECRET: 'demo-csrf-secret-for-local-use-only',
     EMAIL_PROVIDER: 'console',
+    // To run a scheduled job by hand: curl -X POST -H "Authorization: Bearer <this>" …
+    CRON_SECRET: 'demo-cron-secret-for-local-use-only',
     CLOUDINARY_URL: '',
     // Its own build folder, so it can run beside `npm run dev`.
     NEXT_DIST_DIR: '.next-demo',

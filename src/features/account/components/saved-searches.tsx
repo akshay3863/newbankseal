@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import type { SavedSearch, SavedSearchFilters } from '@/domain/account';
 import { INDIAN_STATES, POSSESSION_LABEL, stateSlug } from '@/domain/listing';
 import { formatInr } from '@/lib/format';
+import { savedSearchHref } from '@/lib/saved-search-href';
 import { number, text, useApiRequest } from '@/lib/use-api-request';
 import { createSavedSearchSchema, updateSavedSearchSchema } from '@/lib/validation/account';
 
@@ -69,11 +70,6 @@ function describe(filters: SavedSearchFilters, options: Options): string {
     .join(' · ');
 }
 
-function resultsHref({ auctionWithinDays: _days, ...filters }: SavedSearchFilters): string {
-  const params = Object.entries(filters).flatMap(([key, value]) => (value === undefined ? [] : [[key, String(value)]]));
-  return `/explore?${new URLSearchParams(params)}`;
-}
-
 function SearchSummary({ search, options, onEdit }: { search: SavedSearch; options: Options; onEdit: () => void }) {
   const router = useRouter();
   const { send, pending, error } = useApiRequest();
@@ -97,7 +93,7 @@ function SearchSummary({ search, options, onEdit }: { search: SavedSearch; optio
         </div>
         <div className="flex gap-2">
           <Button asChild variant="soft" size="sm">
-            <Link href={resultsHref(search.filters)}>See results</Link>
+            <Link href={savedSearchHref(search.filters)}>See results</Link>
           </Button>
           <Button variant="outline" size="sm" onClick={onEdit}>
             Edit

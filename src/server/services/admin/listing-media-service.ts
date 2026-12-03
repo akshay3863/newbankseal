@@ -10,7 +10,7 @@ import { logger } from '@/lib/logger';
 import { isListingAssetId, type UpdateListingImageInput } from '@/lib/validation/admin-media';
 import { requirePermission } from '@/server/auth/rbac';
 import type { SessionContext } from '@/server/auth/session';
-import { deleteAsset, listUploadsBefore } from '@/server/media/cloudinary';
+import { deleteAsset, isCloudinaryConfigured, listUploadsBefore } from '@/server/media/cloudinary';
 import { lockListing } from '@/server/repositories/admin-listing-repository';
 import * as media from '@/server/repositories/listing-media-repository';
 import { auditAdmin, invalidatePublicCache, uniqueViolationOn, type AdminContext } from './shared';
@@ -170,7 +170,8 @@ export async function deleteListingImage(
 const UNATTACHED_GRACE_MS = 24 * 60 * 60_000;
 
 /** Daily job: delete uploads no listing uses, once a day has passed for someone to attach them. */
-export async function purgeUnattachedUploads(): Promise<{ deleted: number }> {
+export async function purgeUnattachedUploads(): Promise<number> {
+  if (!isCloudinaryConfigured()) return 0;
   const uploads = await listUploadsBefore(new Date(Date.now() - UNATTACHED_GRACE_MS));
   const attached = await media.findAttachedAssets(uploads);
   const orphans = uploads.filter((publicId) => !attached.has(publicId));
@@ -178,8 +179,8 @@ export async function purgeUnattachedUploads(): Promise<{ deleted: number }> {
   // account, such as a preview deployment. Deleting then would empty the live site.
   if (attached.size === 0 && orphans.length > 20) {
     logger.error('media.cleanup_refused', { uploads: uploads.length });
-    return { deleted: 0 };
+    return 0;
   }
   for (const publicId of orphans) await deleteAsset(publicId);
-  return { deleted: orphans.length };
+  return orphans.length;
 }

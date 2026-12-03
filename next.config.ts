@@ -59,7 +59,7 @@ const nextConfig: NextConfig = {
   // native add-ons webpack cannot resolve. It backs the Neon WebSocket pool used for
   // write transactions on runtimes without a global WebSocket (Node < 22).
   // PGlite locates its WebAssembly beside itself; it only runs in demo mode.
-  serverExternalPackages: ['ws', '@electric-sql/pglite'],
+  serverExternalPackages: ['ws', '@electric-sql/pglite', '@aws-sdk/client-sesv2'],
 
   // Fail the production build on type or lint errors — never ship a broken contract.
   typescript: { ignoreBuildErrors: false },

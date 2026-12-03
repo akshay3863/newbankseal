@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bell, Building2, Gavel, Heart, LayoutDashboard, MapPin, Search, Settings, Users, type LucideIcon } from 'lucide-react';
+import { Bell, Building2, Gavel, Heart, LayoutDashboard, Mail, MapPin, Search, Settings, Users, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 /** Defined here because icons are components, which a Server Component cannot pass down. */
@@ -13,6 +13,7 @@ const SECTIONS = {
     { href: '/admin/banks', label: 'Banks', icon: Building2 },
     { href: '/admin/locations', label: 'Locations', icon: MapPin },
     { href: '/admin/users', label: 'Users', icon: Users },
+    { href: '/admin/notifications', label: 'Emails', icon: Mail },
   ],
   account: [
     { href: '/account', label: 'Overview', icon: LayoutDashboard },

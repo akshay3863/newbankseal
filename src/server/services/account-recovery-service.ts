@@ -11,7 +11,7 @@ import { passwordResetEmail, verificationEmail } from '@/server/auth/auth-emails
 import { markEmailVerified, replacePassword } from '@/server/auth/credentials';
 import { consumeToken, findTokenOwner, issueToken } from '@/server/auth/emailed-tokens';
 import type { SessionContext } from '@/server/auth/session';
-import { getEmailProvider } from '@/server/email';
+import { sendEmail } from '@/server/email';
 import { hashPassword } from '@/server/security/password';
 import { checkRateLimit, RATE_LIMITS, resetRateLimit } from '@/server/security/rate-limit';
 import type { RequestContext } from '@/server/security/request-context';
@@ -52,7 +52,7 @@ async function sendVerification(userId: string, context: RequestContext): Promis
   if (!account || account.emailVerifiedAt) return;
 
   const token = await issueToken(account.id, 'email_verification');
-  await getEmailProvider().send(verificationEmail(account, token));
+  await sendEmail(verificationEmail(account, token));
   await recordAudit({
     action: 'auth.verification_sent',
     actorUserId: account.id,
@@ -124,7 +124,7 @@ export async function requestPasswordReset(email: string, context: RequestContex
     }
 
     const token = await issueToken(account.id, 'password_reset');
-    await getEmailProvider().send(passwordResetEmail(account, token));
+    await sendEmail(passwordResetEmail(account, token));
     await recordAudit({
       action: 'auth.password_reset_requested',
       actorUserId: account.id,

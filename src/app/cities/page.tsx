@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Breadcrumb } from '@/components/ui/breadcrumb';
+import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { Container } from '@/components/ui/container';
 import { formatCount } from '@/lib/format';
@@ -19,9 +20,9 @@ export default async function CitiesPage() {
   return (
     <Container className="py-block">
       <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Cities' }]} />
-      <h1 className="mt-block font-display text-h3 font-extrabold text-ink-900">Cities with bank auctions</h1>
+      <h1 className="my-block font-display text-h3 font-extrabold text-ink-900">Cities with bank auctions</h1>
       {states.map((state) => (
-        <section key={state.slug} aria-labelledby={state.slug} className="mt-block">
+        <Card key={state.slug} role="region" aria-labelledby={state.slug} className="mt-gap p-card">
           <h2 id={state.slug} className="text-h5 font-bold text-ink-900">
             {state.name}
           </h2>
@@ -36,7 +37,7 @@ export default async function CitiesPage() {
                 </li>
               ))}
           </ul>
-        </section>
+        </Card>
       ))}
     </Container>
   );

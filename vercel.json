@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    { "path": "/api/internal/jobs/auction-reminders", "schedule": "30 3 * * *" },
+    { "path": "/api/internal/jobs/saved-search-digests", "schedule": "30 4 * * *" },
+    { "path": "/api/internal/jobs/cleanup", "schedule": "30 21 * * *" }
+  ]
+}

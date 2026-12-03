@@ -25,6 +25,7 @@
     "build:check": "NEXT_DIST_DIR=.next-verify next build"
   },
   "dependencies": {
+    "@aws-sdk/client-sesv2": "^3.1184.0",
     "@neondatabase/serverless": "^0.10.4",
     "@node-rs/argon2": "^2.0.2",
     "@radix-ui/react-select": "^2.3.7",

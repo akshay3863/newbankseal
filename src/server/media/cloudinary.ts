@@ -4,7 +4,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { VerifiedListingAsset } from '@/domain/admin/media';
 import { LISTING_IMAGE_POLICY, type MediaSignResponse } from '@/domain/media';
 import { AppError, validationFailed } from '@/lib/errors';
-import { getCloudinaryConfig } from '@/lib/env';
+import { parseCloudinaryUrl } from '@/lib/cloudinary-url';
+import { getCloudinaryConfig, getServerEnv } from '@/lib/env';
 import { logger } from '@/lib/logger';
 
 /**
@@ -18,6 +19,10 @@ const TIMEOUT_MS = 10_000;
 
 const unavailable = (cause?: unknown) =>
   new AppError('INTERNAL', 'Image storage is not available right now. Please try again.', { expose: true, cause });
+
+export function isCloudinaryConfigured(): boolean {
+  return parseCloudinaryUrl(getServerEnv().CLOUDINARY_URL) !== null;
+}
 
 function config() {
   try {

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Breadcrumb, type BreadcrumbItem } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { Container } from '@/components/ui/container';
 import { Pagination } from '@/components/ui/pagination';
@@ -60,7 +61,7 @@ export function InventoryPage({
       </header>
 
       {facts.related.length > 1 ? (
-        <section aria-labelledby="related-heading" className="mt-block">
+        <Card role="region" aria-labelledby="related-heading" className="mt-block p-card">
           <h2 id="related-heading" className="text-sm font-semibold text-ink-900">
             {relatedTitle}
           </h2>
@@ -73,7 +74,7 @@ export function InventoryPage({
               </li>
             ))}
           </ul>
-        </section>
+        </Card>
       ) : null}
 
       <div className="mt-block space-y-3">

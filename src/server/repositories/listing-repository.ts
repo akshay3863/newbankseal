@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db/client';
 import {
   articles,
@@ -286,6 +286,9 @@ function clampLimit(limit: number): number {
  */
 export type ListingSearchParams = Partial<ListingFilters> & {
   tag?: 'popular' | 'car-auction';
+  /** Saved-search digests: first published since the last one. */
+  publishedAfter?: Date;
+  startsBefore?: Date;
 };
 
 /**
@@ -317,6 +320,9 @@ export async function searchListings(params: ListingSearchParams, now = new Date
   if (params.maxReserveInr !== undefined) {
     filters.push(lte(displayAuctionColumn('reserve_price_paise'), inrToPaise(params.maxReserveInr)));
   }
+
+  if (params.publishedAfter) filters.push(gt(listings.publishedAt, params.publishedAfter));
+  if (params.startsBefore) filters.push(sql`${displayAuctionColumn('starts_at')} < ${params.startsBefore.toISOString()}::timestamptz`);
 
   // Pill shortcuts. `popular` leans on the curated flag rather than inventing a metric.
   if (params.tag === 'popular') filters.push(eq(listings.isFeatured, true));

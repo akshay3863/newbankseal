@@ -7,7 +7,7 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { hashPassword } from '@/server/security/password';
 import * as schema from './schema';
-import { auctions, listings, savedSearches, users, watchlistItems } from './schema';
+import { auctions, listings, notificationPreferences, savedSearches, users, watchlistItems } from './schema';
 import { insertSeedData } from './seed-run';
 import { demoNoticeUrl } from './seed-data';
 
@@ -79,6 +79,7 @@ async function addDemoStates(db: ReturnType<typeof drizzle<typeof schema>>): Pro
 
   if (!buyer) return;
   await db.insert(watchlistItems).values([3, 5, 8, 9].map((index) => ({ userId: buyer.id, listingId: at(index).id })));
+  await db.insert(notificationPreferences).values({ userId: buyer.id, auctionReminders: true, savedSearchDigests: true });
   await db.insert(savedSearches).values({
     userId: buyer.id,
     name: 'Flats in Pune under ₹40 lakh',
