@@ -8,6 +8,7 @@ not a prototype.
 
 ```bash
 npm run dev            # dev server
+npm run dev:demo       # port 3001, in-memory database with dummy data; test writes here
 npm run typecheck      # tsc --noEmit — run before claiming a change works
 npm run lint
 npm test               # vitest: unit tests + architecture guards (src/test/)

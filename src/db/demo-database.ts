@@ -1,0 +1,89 @@
+import 'server-only';
+
+import { join } from 'node:path';
+import { PGlite } from '@electric-sql/pglite';
+import { eq } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/pglite';
+import { migrate } from 'drizzle-orm/pglite/migrator';
+import { hashPassword } from '@/server/security/password';
+import * as schema from './schema';
+import { auctions, listings, savedSearches, users, watchlistItems } from './schema';
+import { insertSeedData } from './seed-run';
+import { demoNoticeUrl } from './seed-data';
+
+/**
+ * The database behind `npm run dev:demo`: an in-memory Postgres with the real migrations
+ * and dummy data, discarded when the server stops. It exists so every screen — including
+ * admin screens that publish, delete and edit — can be used without touching Neon.
+ *
+ * Installed through the globals `client.ts` and `transaction.ts` already read, so no
+ * application code knows it is there.
+ */
+
+const DEMO_PASSWORD = 'bank-seal-demo';
+const DEMO_ADMIN = 'admin@demo.example';
+const DEMO_USER = 'buyer@demo.example';
+
+const DAY = 86_400_000;
+const daysFromNow = (days: number) => new Date(Date.now() + days * DAY);
+
+export async function startDemoDatabase(): Promise<void> {
+  const db = drizzle(new PGlite(), { schema });
+  await migrate(db, { migrationsFolder: join(process.cwd(), 'src/db/migrations') });
+  await insertSeedData(db);
+  await addDemoStates(db);
+
+  Object.assign(globalThis, {
+    __bankSealDb: db,
+    __bankSealDemoTransaction: (work: (tx: unknown) => Promise<unknown>) => db.transaction((tx) => work(tx)),
+  });
+  console.log(`\n  Demo data ready. Sign in with password "${DEMO_PASSWORD}" as:\n    ${DEMO_ADMIN}  (super admin)\n    ${DEMO_USER}  (user)\n`);
+}
+
+/** The seed is all published, upcoming lots. The admin and account screens need the rest. */
+async function addDemoStates(db: ReturnType<typeof drizzle<typeof schema>>): Promise<void> {
+  const passwordHash = await hashPassword(DEMO_PASSWORD);
+  const account = { passwordHash, status: 'active' as const, emailVerifiedAt: new Date() };
+  await db.insert(users).values({ ...account, email: DEMO_ADMIN, emailNormalized: DEMO_ADMIN, fullName: 'Demo Admin', role: 'admin' });
+  const [buyer] = await db
+    .insert(users)
+    .values({ ...account, email: DEMO_USER, emailNormalized: DEMO_USER, fullName: 'Demo Buyer' })
+    .returning({ id: users.id });
+
+  const rows = await db.select({ id: listings.id, referenceNo: listings.referenceNo, bankId: listings.bankId }).from(listings).orderBy(listings.referenceNo);
+  const at = (index: number) => {
+    const row = rows[index];
+    if (!row) throw new Error(`demo data: no listing at ${index}`);
+    return row;
+  };
+
+  await db.update(listings).set({ status: 'draft', publishedAt: null }).where(eq(listings.id, at(0).id));
+  await db.update(listings).set({ status: 'closed' }).where(eq(listings.id, at(1).id));
+  await db.update(listings).set({ status: 'cancelled' }).where(eq(listings.id, at(2).id));
+  // Live now, then ended, then ended and re-offered at a lower reserve.
+  await db.update(auctions).set({ startsAt: daysFromNow(-0.05), endsAt: daysFromNow(0.5) }).where(eq(auctions.listingId, at(3).id));
+  await db.update(auctions).set({ startsAt: daysFromNow(-6), endsAt: daysFromNow(-5.8) }).where(eq(auctions.listingId, at(4).id));
+  await db
+    .update(auctions)
+    .set({ startsAt: daysFromNow(-40), endsAt: daysFromNow(-39.8), createdAt: daysFromNow(-60), reservePricePaise: 1_500_000_000n })
+    .where(eq(auctions.listingId, at(5).id));
+  await db.insert(auctions).values({
+    listingId: at(5).id,
+    bankId: at(5).bankId,
+    reservePricePaise: 1_175_000_000n,
+    emdAmountPaise: 117_500_000n,
+    startsAt: daysFromNow(1),
+    isReauction: true,
+    noticeUrl: demoNoticeUrl(at(5).referenceNo),
+  });
+
+  if (!buyer) return;
+  await db.insert(watchlistItems).values([3, 5, 8, 9].map((index) => ({ userId: buyer.id, listingId: at(index).id })));
+  await db.insert(savedSearches).values({
+    userId: buyer.id,
+    name: 'Flats in Pune under ₹40 lakh',
+    filters: { city: 'pune', maxReserveInr: 4_000_000 },
+    frequency: 'daily',
+    alertsEnabled: true,
+  });
+}

@@ -28,7 +28,12 @@ if (typeof WebSocket === 'undefined') {
   neonConfig.webSocketConstructor = ws;
 }
 
+/** Set by `demo-database.ts`, which has no Neon to open a socket to. */
+const demo = globalThis as { __bankSealDemoTransaction?: typeof withTransaction };
+
 export async function withTransaction<T>(work: (tx: WriteTx) => Promise<T>): Promise<T> {
+  if (demo.__bankSealDemoTransaction) return demo.__bankSealDemoTransaction(work);
+
   const pool = new Pool({ connectionString: getDatabaseUrl() });
   try {
     const db = drizzle(pool, { schema });
