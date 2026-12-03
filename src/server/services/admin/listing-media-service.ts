@@ -5,6 +5,7 @@ import type { ListingImage } from '@/db/schema';
 import type { AdminListingImage } from '@/domain/admin/listing';
 import type { VerifiedListingAsset } from '@/domain/admin/media';
 import { LISTING_IMAGE_POLICY } from '@/domain/media';
+import { uniqueViolationOn } from '@/lib/database-error';
 import { conflict, notFound, validationFailed } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { isListingAssetId, type UpdateListingImageInput } from '@/lib/validation/admin-media';
@@ -13,7 +14,7 @@ import type { SessionContext } from '@/server/auth/session';
 import { deleteAsset, isCloudinaryConfigured, listUploadsBefore } from '@/server/media/cloudinary';
 import { lockListing } from '@/server/repositories/admin-listing-repository';
 import * as media from '@/server/repositories/listing-media-repository';
-import { auditAdmin, invalidatePublicCache, uniqueViolationOn, type AdminContext } from './shared';
+import { auditAdmin, invalidatePublicCache, type AdminContext } from './shared';
 
 /**
  * Listing images, on the database side (ADR D15). Admin's media module signs uploads

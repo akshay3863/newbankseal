@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { AdminBank, AdminCity, ListingFormOptions } from '@/domain/admin/catalog';
 import { stateSlug } from '@/domain/listing';
+import { uniqueViolationOn } from '@/lib/database-error';
 import { AppError, notFound, validationFailed } from '@/lib/errors';
 import type {
   AdminCityQuery,
@@ -13,7 +14,7 @@ import type {
 import { requirePermission } from '@/server/auth/rbac';
 import type { SessionContext } from '@/server/auth/session';
 import * as repo from '@/server/repositories/admin-catalog-repository';
-import { auditAdmin, invalidatePublicCache, toSlug, uniqueViolationOn, type AdminContext } from './shared';
+import { auditAdmin, invalidatePublicCache, toSlug, type AdminContext } from './shared';
 
 /**
  * Banks and cities (04: `/admin/banks`, `/admin/locations`).

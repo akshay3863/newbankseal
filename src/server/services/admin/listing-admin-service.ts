@@ -13,6 +13,7 @@ import type { AdminActivity } from '@/domain/admin/activity';
 import type { PaginatedResult } from '@/domain/api';
 import { deriveAuctionStatus, type AuctionEvent } from '@/domain/auction';
 import { canTransition, type ListingStatus } from '@/domain/listing-status';
+import { uniqueViolationOn } from '@/lib/database-error';
 import { AppError, conflict, notFound, validationFailed } from '@/lib/errors';
 import {
   auctionTermIssues,
@@ -28,7 +29,7 @@ import type { SessionContext } from '@/server/auth/session';
 import { findRecentActivity } from '@/server/repositories/admin-activity-repository';
 import * as repo from '@/server/repositories/admin-listing-repository';
 import type { AuditAction } from '@/server/services/audit-service';
-import { auditAdmin, differs, invalidatePublicCache, toSlug, uniqueViolationOn, type AdminContext } from './shared';
+import { auditAdmin, differs, invalidatePublicCache, toSlug, type AdminContext } from './shared';
 
 /**
  * Admin write side of listings and auction events (02: "Admin CRUD in isolated server

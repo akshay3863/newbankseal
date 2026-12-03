@@ -4,6 +4,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { users } from '@/db/schema';
 import { withTransaction } from '@/db/transaction';
+import { uniqueViolationOn } from '@/lib/database-error';
 import { AppError, conflict, invalidCredentials, unauthenticated, validationFailed } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import {
@@ -88,7 +89,7 @@ export async function registerUser(input: SignUpInput, context: RequestContext):
 
     return { userId: created.id, fullName: created.fullName, role: created.role };
   } catch (error) {
-    if (isUniqueViolation(error)) {
+    if (uniqueViolationOn(error)) {
       // The address is already registered. Surfacing that would let anyone probe the
       // user base, so the caller gets the same generic conflict either way and the
       // real reason goes only to the audit trail.
@@ -279,11 +280,4 @@ async function registerFailedAttempt(userId: string, context: RequestContext): P
     metadata: { reason: 'bad_password', attempt: nextCount },
     context,
   });
-}
-
-/** Postgres unique-violation SQLSTATE. */
-function isUniqueViolation(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null) return false;
-  const code = (error as { code?: unknown }).code;
-  return code === '23505';
 }

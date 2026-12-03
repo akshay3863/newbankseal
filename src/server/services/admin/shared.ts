@@ -23,13 +23,6 @@ export function toSlug(value: string): string {
     .replace(/^-|-$/g, '');
 }
 
-/** The violated constraint's name when `error` is a Postgres unique violation (23505). */
-export function uniqueViolationOn(error: unknown): string | null {
-  if (typeof error !== 'object' || error === null) return null;
-  const { code, constraint } = error as { code?: unknown; constraint?: unknown };
-  return code === '23505' && typeof constraint === 'string' ? constraint : null;
-}
-
 /** An admin action, attributed to the session that made it. */
 export function auditAdmin(
   session: SessionContext,

@@ -12,6 +12,7 @@
  */
 import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
+import { unwrapDatabaseError } from '@/lib/database-error';
 import { AppError, badRequest } from '@/lib/errors';
 import { getDatabaseUrl } from '@/lib/env';
 import { emailSchema, fullNameSchema, PASSWORD_CONTAINS_EMAIL, passwordContainsEmail, passwordSchema } from '@/lib/validation/auth';
@@ -83,7 +84,7 @@ async function main(): Promise<void> {
 main()
   .catch((error: unknown) => {
     // AppError messages are written for people; anything else is a fault worth its detail.
-    console.error(error instanceof AppError ? error.message : error);
+    console.error(error instanceof AppError ? error.message : unwrapDatabaseError(error));
     process.exitCode = 1;
   })
   .finally(() => prompt.close());

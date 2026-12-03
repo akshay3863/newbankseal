@@ -1,3 +1,5 @@
+import { unwrapDatabaseError } from './database-error';
+
 /**
  * Structured JSON logger with secret redaction.
  *
@@ -40,7 +42,8 @@ function redact(value: unknown, depth = 0): unknown {
   if (depth > 6) return '[max-depth]';
   if (value === null || typeof value !== 'object') return value;
   if (Array.isArray(value)) return value.map((v) => redact(v, depth + 1));
-  if (value instanceof Error) return { name: value.name, message: value.message };
+  const source = unwrapDatabaseError(value);
+  if (source instanceof Error) return { name: source.name, message: source.message };
 
   const out: Record<string, unknown> = {};
   for (const [key, val] of Object.entries(value as Record<string, unknown>)) {

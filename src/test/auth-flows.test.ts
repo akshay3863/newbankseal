@@ -237,6 +237,17 @@ describe('password reset', () => {
   });
 });
 
+describe('signing up', () => {
+  it('refuses a registered address without changing the account', async () => {
+    expect((await signUp('taken@example.com')).status).toBe(201);
+    const before = await account('taken@example.com');
+    const again = await signUp('taken@example.com');
+    expect(again.status).toBe(409);
+    expect(again.error?.message).not.toMatch(/taken|exists|registered/i);
+    expect(await account('taken@example.com')).toEqual(before);
+  });
+});
+
 describe('signing in and out', () => {
   it('says the same thing for an unknown address and a wrong password', async () => {
     await signUp('signin@example.com');
