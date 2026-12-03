@@ -118,6 +118,12 @@ export interface CityFacet {
   listingCount: number;
 }
 
+/** Open auctions across the site, and the banks running them. */
+export interface SiteFigures {
+  listings: number;
+  banks: number;
+}
+
 /** Listings per state, for the homepage coverage map. `name` matches the map's state names. */
 export interface StateFacet {
   name: string;

@@ -53,6 +53,14 @@ export function publicScope(): SQL {
 }
 
 /**
+ * What browse shows by default (ADR D7): public, with an auction a buyer can still act on.
+ * The query must join `displayAuctionJoin`.
+ */
+export function openScope(): SQL {
+  return and(publicScope(), inStatuses(ACTIONABLE)) as SQL;
+}
+
+/**
  * What browse surfaces show when the visitor has not picked an auction status: lots a
  * buyer can still act on (ADR D7). An ended listing stays reachable by its URL.
  */

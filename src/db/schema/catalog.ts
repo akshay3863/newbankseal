@@ -18,7 +18,7 @@ export const banks = pgTable(
     contactName: varchar('contact_name', { length: 120 }),
     contactPhone: varchar('contact_phone', { length: 20 }),
     contactEmail: varchar('contact_email', { length: 320 }),
-    // Denormalised counter kept fresh by a scheduled job; read paths never COUNT(*) live.
+    /** @deprecated Counts are live (`catalog-repository.ts`). Drop with the next migration. */
     listingCount: integer('listing_count').notNull().default(0),
     displayOrder: smallint('display_order').notNull().default(0),
   },
@@ -35,6 +35,7 @@ export const cities = pgTable(
     slug: varchar('slug', { length: 80 }).notNull(),
     name: varchar('name', { length: 120 }).notNull(),
     state: varchar('state', { length: 80 }).notNull(),
+    /** @deprecated See `banks.listingCount`. */
     listingCount: integer('listing_count').notNull().default(0),
     isPopular: smallint('is_popular').notNull().default(0),
   },
@@ -57,6 +58,7 @@ export const categories = pgTable(
     assetType: assetTypeEnum('asset_type').notNull(),
     /** Lucide icon name resolved through an allow-list map on the client. */
     iconKey: varchar('icon_key', { length: 40 }).notNull(),
+    /** @deprecated See `banks.listingCount`. */
     listingCount: integer('listing_count').notNull().default(0),
     displayOrder: smallint('display_order').notNull().default(0),
   },

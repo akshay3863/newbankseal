@@ -196,7 +196,7 @@ export function getDatabaseUrl(): string {
   const url = getServerEnv().DATABASE_URL;
   if (!url) {
     throw new Error(
-      'DATABASE_URL is not configured. Copy .env.example to .env.local and add your Neon connection string, then run `npm run db:push && npm run db:seed`.',
+      'DATABASE_URL is not configured. Copy .env.example to .env.local and add your Neon connection string, or run `npm run dev:demo` to use dummy data without a database.',
     );
   }
   return url;

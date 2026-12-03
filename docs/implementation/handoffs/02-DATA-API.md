@@ -68,8 +68,8 @@ each. They have no notice links yet, because the old columns held none.
   - `attachListingImage`, `updateListingImage` (description and position);
   - `deleteListingImage`.
 - `shared.ts`: the slug, unique-violation, audit and cache helpers the services share.
-- `catalog-service.ts` adds `refreshCatalogCounters()`, an exact recount of the city, bank and category
-  counters, for a scheduled job.
+- City, bank and category counts are live and match the browse page's default results. The stored
+  `listing_count` columns are no longer read.
 
 **APIs** (all `defineRoute`)
 
@@ -185,7 +185,7 @@ The Data tests run against PGlite (in-process Postgres) with the real migrations
 | `src/test/data-api.test.ts` | 16 | Route modules end to end: envelope, 400/401/403/404/422, isolation, CSRF |
 | `src/server/services/admin/listing-admin-service.test.ts` | 22 | Admin write rules, with the real audit writer and a forced slug race |
 | `src/lib/validation/admin-listing.test.ts` | 9 | IST conversion, notice URLs, cross-field rules |
-| `src/server/services/admin/catalog-media-user.test.ts` | 13 | Banks, cities, users, images and the counter refresh |
+| `src/server/services/admin/catalog-media-user.test.ts` | 13 | Banks, cities, users and images |
 | `src/domain/indian-states.test.ts` | 1 | `INDIAN_STATES` matches the map's GeoJSON |
 
 Three groups of guards were mutation-checked:
@@ -254,9 +254,6 @@ Run these on a Neon dev branch only.
     `deleteListingImage`, then removes `removedPublicId` from Cloudinary.
   - Catalog param schema: `catalogIdParamSchema`. City and user table queries:
     `adminCityQuerySchema`, `adminUserQuerySchema`.
-- **06 Notifications:** schedule `refreshCatalogCounters()` from a cron route under
-  `/api/internal/jobs/`. It is idempotent and writes only changed rows. Until then the homepage
-  counters show whatever the seed left.
 - **Integration:** please confirm ownership of `src/lib/validation/account.ts`. It holds the
   `/api/me` schemas. §5 gives Data `validation/{listing,admin-*}`, and this file sits next to them.
 - **Everyone:**

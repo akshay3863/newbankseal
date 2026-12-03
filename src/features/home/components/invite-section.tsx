@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
 import { formatCount } from '@/lib/format';
 import { siteConfig } from '@/lib/site-config';
-import type { StateFacet } from '@/domain/listing';
+import type { SiteFigures, StateFacet } from '@/domain/listing';
 import { IndiaMap } from './india-map';
 import { StatsBand } from './stats-band';
 
@@ -19,7 +19,7 @@ import { StatsBand } from './stats-band';
 /** How many states the card beside the map names; the rest are still pinned. */
 const LISTED_STATES = 5;
 
-export function InviteSection({ states }: { states: StateFacet[] }) {
+export function InviteSection({ states, figures }: { states: StateFacet[]; figures: SiteFigures }) {
   const topStates = states.slice(0, LISTED_STATES);
   const otherStates = states.length - topStates.length;
 
@@ -126,7 +126,7 @@ export function InviteSection({ states }: { states: StateFacet[] }) {
           </div>
         </div>
 
-        <StatsBand className="mt-14 lg:mt-32" />
+        <StatsBand figures={figures} className="mt-14 lg:mt-32" />
       </Container>
     </section>
   );

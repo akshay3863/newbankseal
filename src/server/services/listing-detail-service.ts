@@ -1,11 +1,9 @@
 import 'server-only';
 
 import type { ListingCard, ListingDetail, ListingSignal } from '@/domain/listing';
-import { logger } from '@/lib/logger';
 import { hasPermission } from '@/server/auth/rbac';
 import type { SessionContext } from '@/server/auth/session';
 import { findListingBySlug, findRedirectedSlug, findSimilarListings } from '@/server/repositories/listing-repository';
-import { buildListingDetailFallback } from './listing-detail-fallback';
 
 export interface ListingDetailData {
   listing: ListingDetail;
@@ -100,16 +98,6 @@ export async function getListingDetail(
 ): Promise<ListingDetailData | null> {
   const canViewProtected = session ? hasPermission(session.user.role, 'listing:view_protected') : false;
 
-  if (!process.env.DATABASE_URL) {
-    const isBuildPhase = process.env.NEXT_PHASE === 'phase-production-build';
-    if (process.env.NODE_ENV === 'production' && !isBuildPhase) {
-      logger.error('listing_detail.database_not_configured');
-      throw new Error('DATABASE_URL is not configured.');
-    }
-    logger.warn('listing_detail.using_fallback_content');
-    return buildListingDetailFallback(slug, canViewProtected);
-  }
-
   const listing = await findListingBySlug(slug, { canViewProtected });
   if (!listing) return null;
 
@@ -127,8 +115,8 @@ export async function getListingDetail(
 }
 
 /** The current address of a listing that used to live at `slug`, if it is still public. */
-export async function getRedirectedSlug(slug: string): Promise<string | null> {
-  return process.env.DATABASE_URL ? findRedirectedSlug(slug) : null;
+export function getRedirectedSlug(slug: string): Promise<string | null> {
+  return findRedirectedSlug(slug);
 }
 
 /**
@@ -138,8 +126,5 @@ export async function getRedirectedSlug(slug: string): Promise<string | null> {
  */
 export async function getPublicListing(slug: string, session: SessionContext | null): Promise<ListingDetail | null> {
   const canViewProtected = session ? hasPermission(session.user.role, 'listing:view_protected') : false;
-  if (!process.env.DATABASE_URL) {
-    return (await getListingDetail(slug, session))?.listing ?? null;
-  }
   return findListingBySlug(slug, { canViewProtected });
 }

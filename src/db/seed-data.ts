@@ -1,20 +1,18 @@
 /**
- * Reference dataset.
+ * Dummy data: reference tables plus about 200 demonstration listings, spread over every
+ * city, bank and category so each page and filter has something to show.
  *
- * Single source of truth for two consumers: `npm run db:seed`, which loads it into
- * Neon, and the development-only homepage fallback that renders the design before a
- * database exists. Keeping one copy means the seeded site and the fallback can never
- * drift apart.
+ * Loaded by `npm run dev:demo` into an in-memory database, and by `npm run db:seed` into
+ * a real one. Every listing is marked as demonstration data (ADR §6). Nothing here is
+ * random, so a re-run describes the same listings.
  *
- * Figures mirror the marketplace design. Money is expressed in whole rupees here and
- * converted to paise on insert.
+ * Money is in whole rupees here and converted to paise on insert.
  */
 
 export interface SeedCity {
   slug: string;
   name: string;
   state: string;
-  listingCount: number;
   isPopular: boolean;
 }
 
@@ -22,7 +20,6 @@ export interface SeedBank {
   slug: string;
   name: string;
   shortName: string;
-  listingCount: number;
   displayOrder: number;
   /**
    * Path under `public/`. Null where we don't hold the bank's mark — the UI falls back
@@ -36,7 +33,6 @@ export interface SeedCategory {
   name: string;
   assetType: 'residential' | 'commercial' | 'industrial' | 'vehicle' | 'machinery' | 'gold' | 'land';
   iconKey: string;
-  listingCount: number;
   displayOrder: number;
 }
 
@@ -50,10 +46,12 @@ export interface SeedListing {
   bankSlug: string;
   categorySlug: string;
   locality: string;
-  areaSqft: number;
+  /** Null for what isn't measured that way: vehicles, gold, machinery. */
+  areaSqft: number | null;
   reservePriceInr: number;
   emdAmountInr: number;
   auctionStartsAt: string;
+  publishedAt: string;
   isFeatured: boolean;
   imageUrl: string;
   possessionType: 'physical' | 'symbolic';
@@ -66,65 +64,66 @@ export interface SeedArticle {
   slug: string;
   title: string;
   excerpt: string;
+  /** Plain text; a blank line starts a new paragraph. */
+  body: string;
   coverImageUrl: string;
   readMinutes: number;
   publishedAt: string;
 }
 
-/** Cities carrying live auction inventory — drives the "Bank Auctions by City" panel. */
 export const SEED_CITIES: SeedCity[] = [
-  { slug: 'mumbai', name: 'Mumbai', state: 'Maharashtra', listingCount: 265, isPopular: true },
-  { slug: 'kolkata', name: 'Kolkata', state: 'West Bengal', listingCount: 37, isPopular: true },
-  { slug: 'ahmedabad', name: 'Ahmedabad', state: 'Gujarat', listingCount: 129, isPopular: true },
-  { slug: 'north-24-parganas', name: 'North 24 Parganas', state: 'West Bengal', listingCount: 8, isPopular: false },
-  { slug: 'nashik', name: 'Nashik', state: 'Maharashtra', listingCount: 48, isPopular: false },
-  { slug: 'hyderabad', name: 'Hyderabad', state: 'Telangana', listingCount: 11, isPopular: true },
-  { slug: 'bhopal', name: 'Bhopal', state: 'Madhya Pradesh', listingCount: 21, isPopular: false },
-  { slug: 'krishna-district', name: 'Krishna District', state: 'Andhra Pradesh', listingCount: 8, isPopular: false },
-  { slug: 'raipur', name: 'Raipur', state: 'Chhattisgarh', listingCount: 37, isPopular: false },
-  { slug: 'belagavi', name: 'Belagavi', state: 'Karnataka', listingCount: 25, isPopular: false },
-  { slug: 'palakkad', name: 'Palakkad', state: 'Kerala', listingCount: 8, isPopular: false },
-  { slug: 'kanpur', name: 'Kanpur', state: 'Uttar Pradesh', listingCount: 5, isPopular: false },
-  { slug: 'alwar', name: 'Alwar', state: 'Rajasthan', listingCount: 17, isPopular: false },
-  { slug: 'jodhpur', name: 'Jodhpur', state: 'Rajasthan', listingCount: 8, isPopular: false },
-  { slug: 'amravati', name: 'Amravati', state: 'Maharashtra', listingCount: 6, isPopular: false },
-  { slug: 'junagadh', name: 'Junagadh', state: 'Gujarat', listingCount: 7, isPopular: false },
-  { slug: 'bulandshahr', name: 'Bulandshahr', state: 'Uttar Pradesh', listingCount: 14, isPopular: false },
-  { slug: 'kollam', name: 'Kollam', state: 'Kerala', listingCount: 34, isPopular: false },
-  { slug: 'jalgaon', name: 'Jalgaon', state: 'Maharashtra', listingCount: 6, isPopular: false },
-  { slug: 'surat', name: 'Surat', state: 'Gujarat', listingCount: 129, isPopular: true },
-  { slug: 'delhi', name: 'Delhi', state: 'Delhi', listingCount: 100, isPopular: true },
-  { slug: 'bengaluru', name: 'Bengaluru', state: 'Karnataka', listingCount: 100, isPopular: true },
-  { slug: 'chennai', name: 'Chennai', state: 'Tamil Nadu', listingCount: 100, isPopular: true },
-  { slug: 'jaipur', name: 'Jaipur', state: 'Rajasthan', listingCount: 100, isPopular: true },
-  { slug: 'lucknow', name: 'Lucknow', state: 'Uttar Pradesh', listingCount: 100, isPopular: true },
-  { slug: 'pune', name: 'Pune', state: 'Maharashtra', listingCount: 100, isPopular: true },
-  { slug: 'amritsar', name: 'Amritsar', state: 'Punjab', listingCount: 100, isPopular: true },
-  { slug: 'agra', name: 'Agra', state: 'Uttar Pradesh', listingCount: 100, isPopular: true },
+  { slug: 'mumbai', name: 'Mumbai', state: 'Maharashtra', isPopular: true },
+  { slug: 'kolkata', name: 'Kolkata', state: 'West Bengal', isPopular: true },
+  { slug: 'ahmedabad', name: 'Ahmedabad', state: 'Gujarat', isPopular: true },
+  { slug: 'north-24-parganas', name: 'North 24 Parganas', state: 'West Bengal', isPopular: false },
+  { slug: 'nashik', name: 'Nashik', state: 'Maharashtra', isPopular: false },
+  { slug: 'hyderabad', name: 'Hyderabad', state: 'Telangana', isPopular: true },
+  { slug: 'bhopal', name: 'Bhopal', state: 'Madhya Pradesh', isPopular: false },
+  { slug: 'krishna-district', name: 'Krishna District', state: 'Andhra Pradesh', isPopular: false },
+  { slug: 'raipur', name: 'Raipur', state: 'Chhattisgarh', isPopular: false },
+  { slug: 'belagavi', name: 'Belagavi', state: 'Karnataka', isPopular: false },
+  { slug: 'palakkad', name: 'Palakkad', state: 'Kerala', isPopular: false },
+  { slug: 'kanpur', name: 'Kanpur', state: 'Uttar Pradesh', isPopular: false },
+  { slug: 'alwar', name: 'Alwar', state: 'Rajasthan', isPopular: false },
+  { slug: 'jodhpur', name: 'Jodhpur', state: 'Rajasthan', isPopular: false },
+  { slug: 'amravati', name: 'Amravati', state: 'Maharashtra', isPopular: false },
+  { slug: 'junagadh', name: 'Junagadh', state: 'Gujarat', isPopular: false },
+  { slug: 'bulandshahr', name: 'Bulandshahr', state: 'Uttar Pradesh', isPopular: false },
+  { slug: 'kollam', name: 'Kollam', state: 'Kerala', isPopular: false },
+  { slug: 'jalgaon', name: 'Jalgaon', state: 'Maharashtra', isPopular: false },
+  { slug: 'surat', name: 'Surat', state: 'Gujarat', isPopular: true },
+  { slug: 'delhi', name: 'Delhi', state: 'Delhi', isPopular: true },
+  { slug: 'bengaluru', name: 'Bengaluru', state: 'Karnataka', isPopular: true },
+  { slug: 'chennai', name: 'Chennai', state: 'Tamil Nadu', isPopular: true },
+  { slug: 'jaipur', name: 'Jaipur', state: 'Rajasthan', isPopular: true },
+  { slug: 'lucknow', name: 'Lucknow', state: 'Uttar Pradesh', isPopular: true },
+  { slug: 'pune', name: 'Pune', state: 'Maharashtra', isPopular: true },
+  { slug: 'amritsar', name: 'Amritsar', state: 'Punjab', isPopular: true },
+  { slug: 'agra', name: 'Agra', state: 'Uttar Pradesh', isPopular: true },
 ];
 
 export const SEED_BANKS: SeedBank[] = [
-  { slug: 'state-bank-of-india', name: 'State Bank of India', shortName: 'SBI', listingCount: 1840, displayOrder: 1, logoUrl: '/images/banks/state-bank-of-india.webp' },
-  { slug: 'bank-of-baroda', name: 'Bank of Baroda', shortName: 'BoB', listingCount: 1120, displayOrder: 2, logoUrl: '/images/banks/bank-of-baroda.webp' },
-  { slug: 'punjab-national-bank', name: 'Punjab National Bank', shortName: 'PNB', listingCount: 980, displayOrder: 3, logoUrl: '/images/banks/punjab-national-bank.webp' },
-  { slug: 'bank-of-india', name: 'Bank of India', shortName: 'BOI', listingCount: 760, displayOrder: 4, logoUrl: '/images/banks/bank-of-india.webp' },
-  { slug: 'canara-bank', name: 'Canara Bank', shortName: 'Canara', listingCount: 720, displayOrder: 5, logoUrl: '/images/banks/canara-bank.webp' },
-  { slug: 'union-bank-of-india', name: 'Union Bank of India', shortName: 'UBI', listingCount: 690, displayOrder: 6, logoUrl: '/images/banks/union-bank-of-india.webp' },
-  { slug: 'central-bank-of-india', name: 'Central Bank of India', shortName: 'CBI', listingCount: 540, displayOrder: 7, logoUrl: '/images/banks/central-bank-of-india.webp' },
-  { slug: 'uco-bank', name: 'UCO Bank', shortName: 'UCO', listingCount: 430, displayOrder: 8, logoUrl: '/images/banks/uco-bank.webp' },
-  { slug: 'indian-overseas-bank', name: 'Indian Overseas Bank', shortName: 'IOB', listingCount: 385, displayOrder: 9, logoUrl: '/images/banks/indian-overseas-bank.webp' },
-  { slug: 'bank-of-maharashtra', name: 'Bank of Maharashtra', shortName: 'BoM', listingCount: 310, displayOrder: 10, logoUrl: '/images/banks/bank-of-maharashtra.webp' },
-  { slug: 'indian-bank', name: 'Indian Bank', shortName: 'IB', listingCount: 295, displayOrder: 11, logoUrl: '/images/banks/indian-bank.webp' },
-  { slug: 'punjab-and-sind-bank', name: 'Punjab & Sind Bank', shortName: 'PSB', listingCount: 180, displayOrder: 12, logoUrl: '/images/banks/punjab-and-sind-bank.webp' },
+  { slug: 'state-bank-of-india', name: 'State Bank of India', shortName: 'SBI', displayOrder: 1, logoUrl: '/images/banks/state-bank-of-india.webp' },
+  { slug: 'bank-of-baroda', name: 'Bank of Baroda', shortName: 'BoB', displayOrder: 2, logoUrl: '/images/banks/bank-of-baroda.webp' },
+  { slug: 'punjab-national-bank', name: 'Punjab National Bank', shortName: 'PNB', displayOrder: 3, logoUrl: '/images/banks/punjab-national-bank.webp' },
+  { slug: 'bank-of-india', name: 'Bank of India', shortName: 'BOI', displayOrder: 4, logoUrl: '/images/banks/bank-of-india.webp' },
+  { slug: 'canara-bank', name: 'Canara Bank', shortName: 'Canara', displayOrder: 5, logoUrl: '/images/banks/canara-bank.webp' },
+  { slug: 'union-bank-of-india', name: 'Union Bank of India', shortName: 'UBI', displayOrder: 6, logoUrl: '/images/banks/union-bank-of-india.webp' },
+  { slug: 'central-bank-of-india', name: 'Central Bank of India', shortName: 'CBI', displayOrder: 7, logoUrl: '/images/banks/central-bank-of-india.webp' },
+  { slug: 'uco-bank', name: 'UCO Bank', shortName: 'UCO', displayOrder: 8, logoUrl: '/images/banks/uco-bank.webp' },
+  { slug: 'indian-overseas-bank', name: 'Indian Overseas Bank', shortName: 'IOB', displayOrder: 9, logoUrl: '/images/banks/indian-overseas-bank.webp' },
+  { slug: 'bank-of-maharashtra', name: 'Bank of Maharashtra', shortName: 'BoM', displayOrder: 10, logoUrl: '/images/banks/bank-of-maharashtra.webp' },
+  { slug: 'indian-bank', name: 'Indian Bank', shortName: 'IB', displayOrder: 11, logoUrl: '/images/banks/indian-bank.webp' },
+  { slug: 'punjab-and-sind-bank', name: 'Punjab & Sind Bank', shortName: 'PSB', displayOrder: 12, logoUrl: '/images/banks/punjab-and-sind-bank.webp' },
 ];
 
 export const SEED_CATEGORIES: SeedCategory[] = [
-  { slug: 'vehicle-auctions', name: 'Vehicle Auctions', assetType: 'vehicle', iconKey: 'vehicle', listingCount: 5487, displayOrder: 1 },
-  { slug: 'residential-auctions', name: 'Residential Auctions', assetType: 'residential', iconKey: 'residential', listingCount: 1541, displayOrder: 2 },
-  { slug: 'industrial-auctions', name: 'Industrials Auctions', assetType: 'industrial', iconKey: 'industrial', listingCount: 2036, displayOrder: 3 },
-  { slug: 'commercial-auctions', name: 'Commercial Auctions', assetType: 'commercial', iconKey: 'commercial', listingCount: 5412, displayOrder: 4 },
-  { slug: 'scrap-plant-machinery', name: 'Scrap, Plant & Machinery', assetType: 'machinery', iconKey: 'machinery', listingCount: 10547, displayOrder: 5 },
-  { slug: 'gold-auctions', name: 'Gold Auctions', assetType: 'gold', iconKey: 'gold', listingCount: 5241, displayOrder: 6 },
+  { slug: 'vehicle-auctions', name: 'Vehicle Auctions', assetType: 'vehicle', iconKey: 'vehicle', displayOrder: 1 },
+  { slug: 'residential-auctions', name: 'Residential Auctions', assetType: 'residential', iconKey: 'residential', displayOrder: 2 },
+  { slug: 'industrial-auctions', name: 'Industrials Auctions', assetType: 'industrial', iconKey: 'industrial', displayOrder: 3 },
+  { slug: 'commercial-auctions', name: 'Commercial Auctions', assetType: 'commercial', iconKey: 'commercial', displayOrder: 4 },
+  { slug: 'scrap-plant-machinery', name: 'Scrap, Plant & Machinery', assetType: 'machinery', iconKey: 'machinery', displayOrder: 5 },
+  { slug: 'gold-auctions', name: 'Gold Auctions', assetType: 'gold', iconKey: 'gold', displayOrder: 6 },
 ];
 
 const PROPERTY_IMAGES = [
@@ -176,22 +175,20 @@ const PUNE_BLUEPRINTS = PUNE_LOCALITIES.flatMap((locality, index) =>
   }),
 );
 
-const LISTING_BLUEPRINTS: ReadonlyArray<{
-  title: string;
-  locality: string;
-  citySlug: string;
-  bankSlug: string;
-  categorySlug: string;
-  assetType: SeedCategory['assetType'];
-  saleType: SeedListing['saleType'];
-  areaSqft: number;
-  reservePriceInr: number;
-  emdAmountInr: number;
+interface Blueprint
+  extends Pick<
+    SeedListing,
+    'title' | 'locality' | 'citySlug' | 'bankSlug' | 'categorySlug' | 'assetType' | 'saleType' | 'areaSqft' | 'reservePriceInr' | 'emdAmountInr'
+  > {
   possessionType?: 'physical' | 'symbolic';
   isReauction?: boolean;
   previousReservePriceInr?: number | null;
-}> = [
-  { title: 'Flat in Nellikuppam, Kanchipuram', locality: 'Velu', citySlug: 'surat', bankSlug: 'state-bank-of-india', categorySlug: 'residential-auctions', assetType: 'residential', saleType: 'liquidation', areaSqft: 1062, reservePriceInr: 1967000, emdAmountInr: 196700 },
+  imageUrl?: string;
+  startsInDays?: number;
+}
+
+const LISTING_BLUEPRINTS: readonly Blueprint[] = [
+  { title: 'Flat in Nellikuppam, Kanchipuram', locality: 'Kanchipuram', citySlug: 'chennai', bankSlug: 'state-bank-of-india', categorySlug: 'residential-auctions', assetType: 'residential', saleType: 'liquidation', areaSqft: 1062, reservePriceInr: 1967000, emdAmountInr: 196700 },
   { title: '3 BHK Apartment in Powai', locality: 'Hiranandani Gardens', citySlug: 'mumbai', bankSlug: 'bank-of-baroda', categorySlug: 'residential-auctions', assetType: 'residential', saleType: 'sarfaesi', areaSqft: 1420, reservePriceInr: 14250000, emdAmountInr: 1425000 },
   { title: 'Commercial Showroom on SG Highway', locality: 'Bodakdev', citySlug: 'ahmedabad', bankSlug: 'punjab-national-bank', categorySlug: 'commercial-auctions', assetType: 'commercial', saleType: 'sarfaesi', areaSqft: 2400, reservePriceInr: 21600000, emdAmountInr: 2160000 },
   { title: 'Industrial Shed in MIDC Ambad', locality: 'MIDC Ambad', citySlug: 'nashik', bankSlug: 'canara-bank', categorySlug: 'industrial-auctions', assetType: 'industrial', saleType: 'drt', areaSqft: 8600, reservePriceInr: 34500000, emdAmountInr: 3450000 },
@@ -205,24 +202,127 @@ const LISTING_BLUEPRINTS: ReadonlyArray<{
   { title: 'Commercial Land Parcel on NH-48', locality: 'Vapi Industrial Estate', citySlug: 'surat', bankSlug: 'punjab-and-sind-bank', categorySlug: 'commercial-auctions', assetType: 'land', saleType: 'sarfaesi', areaSqft: 21500, reservePriceInr: 62000000, emdAmountInr: 6200000 },
 ];
 
-/** Auction dates are generated relative to today so seeded data never looks stale. */
+const photo = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1200&q=70`;
+
+const CARS = [photo('1541899481282-d53bffe3c35d'), photo('1533473359331-0135ef1b58bf'), photo('1550355291-bbee04a92027'), photo('1565043666747-69f6646db940')];
+const TRUCKS = [photo('1601584115197-04ecc0da31d7'), photo('1519003722824-194d4455a60c')];
+const GOLD = [photo('1610375461246-83df859d849d'), photo('1611591437281-460bfbe1220a')];
+const FACTORY = [photo('1567789884554-0b844b597180'), photo('1504328345606-18bbc8c9d7d1')];
+const WAREHOUSE = [photo('1553413077-190dd305871c'), photo('1586528116311-ad8dd3c8310d')];
+const OFFICE = [photo('1497366216548-37526070297c'), photo('1497366811353-6870744d04b2')];
+const SHOP = [photo('1441986300917-64674bd600d8')];
+const LAND = [photo('1500382017468-9049fed747ef')];
+
+const VEHICLES: ReadonlyArray<{ title: string; price: number; images: readonly string[] }> = [
+  { title: 'Maruti Suzuki Swift, 2019', price: 385_000, images: CARS },
+  { title: 'Tata 407 Goods Carrier, 2017', price: 540_000, images: TRUCKS },
+  { title: 'Hyundai Creta, 2020', price: 890_000, images: CARS },
+  { title: 'Mahindra Bolero, 2018', price: 465_000, images: CARS },
+  { title: 'Ashok Leyland Truck, 2016', price: 1_150_000, images: TRUCKS },
+];
+
+const LOCALITIES: Record<string, readonly [string, string, string]> = {
+  mumbai: ['Andheri East', 'Borivali', 'Thane West'],
+  kolkata: ['New Town', 'Howrah', 'Salt Lake'],
+  ahmedabad: ['Satellite', 'Bopal', 'Naroda'],
+  'north-24-parganas': ['Barasat', 'Madhyamgram', 'Habra'],
+  nashik: ['Gangapur Road', 'Panchavati', 'Satpur'],
+  hyderabad: ['Kukatpally', 'Gachibowli', 'Uppal'],
+  bhopal: ['Kolar Road', 'MP Nagar', 'Govindpura'],
+  'krishna-district': ['Machilipatnam', 'Gudivada', 'Nuzvid'],
+  raipur: ['Shankar Nagar', 'Tatibandh', 'Urla'],
+  belagavi: ['Tilakwadi', 'Shahapur', 'Udyambag'],
+  palakkad: ['Chandranagar', 'Olavakkode', 'Kanjikode'],
+  kanpur: ['Kidwai Nagar', 'Govind Nagar', 'Panki'],
+  alwar: ['Aravali Vihar', 'Bhiwadi', 'Matsya Industrial Area'],
+  jodhpur: ['Shastri Nagar', 'Paota', 'Basni'],
+  amravati: ['Camp', 'Rajapeth', 'Badnera'],
+  junagadh: ['Zanzarda Road', 'Moti Baug', 'Dolatpara'],
+  bulandshahr: ['Yamunapuram', 'Khurja', 'Sikandrabad'],
+  kollam: ['Kadappakada', 'Chinnakada', 'Kottiyam'],
+  jalgaon: ['Mehrun', 'Ring Road', 'MIDC'],
+  surat: ['Adajan', 'Varachha', 'Sachin'],
+  delhi: ['Dwarka', 'Rohini', 'Okhla'],
+  bengaluru: ['Yelahanka', 'Electronic City', 'Peenya'],
+  chennai: ['Velachery', 'Porur', 'Ambattur'],
+  jaipur: ['Mansarovar', 'Malviya Nagar', 'Sitapura'],
+  lucknow: ['Gomti Nagar', 'Aliganj', 'Chinhat'],
+  pune: ['Viman Nagar', 'Kothrud', 'Chakan'],
+  amritsar: ['Ranjit Avenue', 'Majitha Road', 'Focal Point'],
+  agra: ['Kamla Nagar', 'Tajganj', 'Sikandra'],
+};
+
+const pick = <T,>(items: readonly T[], n: number): T => items[n % items.length] as T;
+
+type Lot = Pick<Blueprint, 'title' | 'locality' | 'categorySlug' | 'assetType' | 'areaSqft' | 'reservePriceInr'> & { images: readonly string[] };
+
+/** Six lots per city, one in each category. Neighbouring cities get different kinds. */
+const CITY_BLUEPRINTS: Blueprint[] = SEED_CITIES.flatMap((city, c) => {
+  const [homes, shops, works] = LOCALITIES[city.slug] ?? [city.name, city.name, city.name];
+  const odd = c % 2 === 1;
+  const vehicle = pick(VEHICLES, c);
+
+  const lots: Lot[] = [
+    { title: `${2 + (c % 3)} BHK Flat in ${homes}`, locality: homes, categorySlug: 'residential-auctions', assetType: 'residential', areaSqft: 780 + c * 41, reservePriceInr: 2_400_000 + c * 310_000, images: PROPERTY_IMAGES },
+    odd
+      ? { title: `Residential Plot in ${shops}`, locality: shops, categorySlug: 'residential-auctions', assetType: 'land', areaSqft: 1_200 + c * 60, reservePriceInr: 1_800_000 + c * 140_000, images: LAND }
+      : { title: `Independent House in ${shops}`, locality: shops, categorySlug: 'residential-auctions', assetType: 'residential', areaSqft: 1_450 + c * 35, reservePriceInr: 5_200_000 + c * 260_000, images: PROPERTY_IMAGES },
+    odd
+      ? { title: `Shop in ${shops}`, locality: shops, categorySlug: 'commercial-auctions', assetType: 'commercial', areaSqft: 240 + c * 12, reservePriceInr: 1_650_000 + c * 95_000, images: SHOP }
+      : { title: `Office Space in ${shops}`, locality: shops, categorySlug: 'commercial-auctions', assetType: 'commercial', areaSqft: 900 + c * 30, reservePriceInr: 6_100_000 + c * 180_000, images: OFFICE },
+    odd
+      ? { title: `Industrial Shed in ${works}`, locality: works, categorySlug: 'industrial-auctions', assetType: 'industrial', areaSqft: 6_500 + c * 210, reservePriceInr: 14_500_000 + c * 420_000, images: FACTORY }
+      : { title: `Warehouse in ${works}`, locality: works, categorySlug: 'industrial-auctions', assetType: 'industrial', areaSqft: 9_800 + c * 260, reservePriceInr: 21_000_000 + c * 510_000, images: WAREHOUSE },
+    { title: vehicle.title, locality: works, categorySlug: 'vehicle-auctions', assetType: 'vehicle', areaSqft: null, reservePriceInr: vehicle.price + c * 4_000, images: vehicle.images },
+    odd
+      ? { title: 'Plant and Machinery Lot', locality: works, categorySlug: 'scrap-plant-machinery', assetType: 'machinery', areaSqft: null, reservePriceInr: 3_200_000 + c * 120_000, images: FACTORY }
+      : { title: `Gold Ornaments, ${40 + c * 3} g`, locality: homes, categorySlug: 'gold-auctions', assetType: 'gold', areaSqft: null, reservePriceInr: (40 + c * 3) * 9_500, images: GOLD },
+  ];
+
+  return lots.map(({ images, title, ...lot }, l): Blueprint => {
+    const n = c * lots.length + l;
+    return {
+      ...lot,
+      title: `${title}, ${city.name}`,
+      citySlug: city.slug,
+      bankSlug: pick(SEED_BANKS, c * 5 + l * 7).slug,
+      saleType: lot.assetType === 'vehicle' ? 'private_treaty' : pick(['sarfaesi', 'sarfaesi', 'drt', 'liquidation'] as const, n),
+      emdAmountInr: Math.round(lot.reservePriceInr / 10),
+      possessionType: lot.areaSqft !== null && n % 5 === 4 ? 'symbolic' : 'physical',
+      isReauction: n % 9 === 4,
+      previousReservePriceInr: n % 6 === 1 ? Math.round(lot.reservePriceInr * 1.12) : null,
+      imageUrl: pick(images, c),
+      startsInDays: 2 + ((n * 17) % 75),
+    };
+  });
+});
+
+const DAY_MS = 86_400_000;
+
+/** Dates are relative to today, so demonstration data never looks stale. */
 export function buildSeedListings(now = new Date()): SeedListing[] {
-  return [...LISTING_BLUEPRINTS, ...PUNE_BLUEPRINTS].map((blueprint, index) => {
-    const auctionStartsAt = new Date(now);
-    auctionStartsAt.setDate(auctionStartsAt.getDate() + 14 + index * 5);
+  const original = LISTING_BLUEPRINTS.length + PUNE_BLUEPRINTS.length;
+
+  return [...LISTING_BLUEPRINTS, ...PUNE_BLUEPRINTS, ...CITY_BLUEPRINTS].map((blueprint: Blueprint, index) => {
+    const { startsInDays = 14 + index * 5, ...listing } = blueprint;
+    const auctionStartsAt = new Date(now.getTime() + startsInDays * DAY_MS);
+    // 11:00 in India, when most bank auctions open.
+    auctionStartsAt.setUTCHours(5, 30, 0, 0);
 
     return {
-      ...blueprint,
+      ...listing,
       // `DEMO-` marks every seeded lot as demonstration data (ADR §6).
       referenceNo: `DEMO-${String(index + 1).padStart(6, '0')}`,
-      slug: `${slugify(blueprint.title)}-${String(index + 1).padStart(3, '0')}`,
+      slug: `${slugify(listing.title)}-${String(index + 1).padStart(3, '0')}`,
       auctionStartsAt: auctionStartsAt.toISOString(),
-      // Every other listing is promoted to the "Top Properties" rail.
-      isFeatured: index % 2 === 0,
-      imageUrl: PROPERTY_IMAGES[index % PROPERTY_IMAGES.length] as string,
-      possessionType: blueprint.possessionType ?? 'physical',
-      isReauction: blueprint.isReauction ?? false,
-      previousReservePriceInr: blueprint.previousReservePriceInr ?? null,
+      // Spread over a month. Each city holds six lots in a fixed order, so these steps avoid
+      // multiples of two and three: "newest" and "featured" then mix every category.
+      publishedAt: new Date(now.getTime() - ((index * 7) % 31) * DAY_MS - index * 60_000).toISOString(),
+      isFeatured: index < original ? index % 2 === 0 : index % 7 === 0,
+      imageUrl: listing.imageUrl ?? pick(PROPERTY_IMAGES, index),
+      possessionType: listing.possessionType ?? 'physical',
+      isReauction: listing.isReauction ?? false,
+      previousReservePriceInr: listing.previousReservePriceInr ?? null,
     };
   });
 }
@@ -234,6 +334,13 @@ export function buildSeedArticles(now = new Date()): SeedArticle[] {
       title: 'The Ultimate Checklist for Selling Your Home Faster',
       excerpt:
         'From paperwork to presentation — the steps that consistently shorten time-to-sale in a bank auction context.',
+      body: `Demonstration article.
+
+Gather the paperwork first: the title deed, the latest tax receipts, the society's no-objection certificate and any loan closure letter. Missing papers delay more sales than price does.
+
+Fix what a visitor notices in the first minute. A clean entrance, working lights and a fresh coat of paint cost little beside the offers they change.
+
+Price from recent sales nearby rather than from hope, and decide in advance the lowest figure you will accept.`,
       coverImageUrl: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=1200&q=70',
     },
     {
@@ -241,6 +348,13 @@ export function buildSeedArticles(now = new Date()): SeedArticle[] {
       title: "Short-Term Rentals vs. Long-Term Leases: Which One's Right for You?",
       excerpt:
         'Yield, vacancy risk and management overhead compared, so you can pick a strategy before you bid, not after.',
+      body: `Demonstration article.
+
+A long lease is steady: one tenant, one agreement and few empty months. Short stays can earn more per night, but cleaning, furnishing and empty weeks come out of that.
+
+Check the rules before you choose. Many housing societies limit short stays, and some cities ask for registration.
+
+Work out both on a full year, with a month or two empty, and compare what is left after costs.`,
       coverImageUrl: 'https://images.unsplash.com/photo-1600880292203-757bb62b4baf?auto=format&fit=crop&w=1200&q=70',
     },
     {
@@ -248,6 +362,13 @@ export function buildSeedArticles(now = new Date()): SeedArticle[] {
       title: 'Luxury Living Trends: What Buyers Really Want',
       excerpt:
         'The amenities and layouts driving premium resale values, and what that means for reserve-price negotiation.',
+      body: `Demonstration article.
+
+Buyers at the top of the market ask about light, storage and quiet before they ask about marble. A good layout outlasts any finish.
+
+Running costs matter too. Maintenance charges, parking and power back-up are part of the price, whether or not they are in the brochure.
+
+At a bank auction, look past the photographs. Check possession, dues and the title before you compare amenities.`,
       coverImageUrl: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=70',
     },
   ];

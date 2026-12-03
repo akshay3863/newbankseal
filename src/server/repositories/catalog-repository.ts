@@ -1,161 +1,155 @@
 import 'server-only';
 
-import { asc, desc, eq, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { banks, categories, cities, listings } from '@/db/schema';
-import { stateSlug, type BankFacet, type CategoryFacet, type CityFacet, type LocationIndex, type StateFacet } from '@/domain/listing';
-import { publicScope } from './listing-repository';
+import {
+  stateSlug,
+  type BankFacet,
+  type CategoryFacet,
+  type CityFacet,
+  type LocationIndex,
+  type SiteFigures,
+  type StateFacet,
+} from '@/domain/listing';
+import { displayAuctionJoin } from './auction-sql';
+import { openScope } from './listing-repository';
 
 /**
- * Reference-data reads. These power the filter chips and are the same for every
- * visitor, so they are safe to cache aggressively at the service layer.
+ * Reference data for filters and the homepage, each with how many auctions it leads to.
+ *
+ * The counts are live and use the browse page's own default scope, so the number beside a
+ * city is the number of results behind its link. Callers cache them (`home-service`,
+ * `explore-service`); the `listing_count` columns are no longer read.
  */
 
-export async function findCitiesWithListings(limit = 24): Promise<CityFacet[]> {
-  const rows = await db
-    .select({
-      slug: cities.slug,
-      name: cities.name,
-      state: cities.state,
-      listingCount: cities.listingCount,
-    })
-    .from(cities)
-    .where(sql`${cities.listingCount} > 0`)
-    .orderBy(desc(cities.listingCount), asc(cities.name))
-    .limit(clamp(limit, 24, 100));
-
-  return rows;
+/**
+ * Open auctions per city, bank or category, as a joined subquery. Joined rather than
+ * correlated: in a single-table select drizzle drops table names from SQL expressions, and
+ * a correlated `cities.id` would silently become the subquery's own `id`.
+ */
+function openAuctionsBy(
+  column: typeof listings.cityId | typeof listings.bankId | typeof listings.categoryId,
+  now: Date,
+  only?: SQL,
+) {
+  return db
+    .select({ ownerId: sql<string>`${column}`.as('owner_id'), total: sql<number>`count(*)::int`.as('open_total') })
+    .from(listings)
+    .innerJoin(displayAuctionJoin(now), sql`true`)
+    .where(and(openScope(), only))
+    .groupBy(column)
+    .as('open_auctions');
 }
 
-export async function findPopularCities(limit = 12): Promise<CityFacet[]> {
-  const rows = await db
-    .select({
-      slug: cities.slug,
-      name: cities.name,
-      state: cities.state,
-      listingCount: cities.listingCount,
-    })
+/** Cities with something to show, busiest first. Within one category when given. */
+export async function findCitiesWithListings(limit = 24, categorySlug?: string, now = new Date()): Promise<CityFacet[]> {
+  const inCategory = categorySlug
+    ? sql`${listings.categoryId} = (select c.id from ${categories} c where c.slug = ${categorySlug})`
+    : undefined;
+  const open = openAuctionsBy(listings.cityId, now, inCategory);
+  return db
+    .select({ slug: cities.slug, name: cities.name, state: cities.state, listingCount: open.total })
     .from(cities)
-    .where(sql`${cities.isPopular} = 1`)
+    .innerJoin(open, eq(open.ownerId, cities.id))
+    .orderBy(desc(open.total), asc(cities.name))
+    .limit(clamp(limit, 24, 100));
+}
+
+export async function findPopularCities(limit = 12, now = new Date()): Promise<CityFacet[]> {
+  const open = openAuctionsBy(listings.cityId, now);
+  return db
+    .select({ slug: cities.slug, name: cities.name, state: cities.state, listingCount: countOrZero(open.total) })
+    .from(cities)
+    .leftJoin(open, eq(open.ownerId, cities.id))
+    .where(eq(cities.isPopular, 1))
     .orderBy(asc(cities.name))
     .limit(clamp(limit, 12, 50));
-
-  return rows;
 }
 
-/**
- * Listing totals per state, summed from the per-city counters rather than counted from
- * `listings`, so the map agrees with the city chips and Top Cities on the same page.
- * Both read the same denormalised figure; counting rows here would put two different
- * numbers for Maharashtra a scroll apart.
- */
-export async function findStateFacets(): Promise<StateFacet[]> {
-  const total = sql<number>`sum(${cities.listingCount})::int`;
-
-  const rows = await db
+/** Per state, for the homepage map. Sums the same per-city counts the page shows. */
+export async function findStateFacets(now = new Date()): Promise<StateFacet[]> {
+  const open = openAuctionsBy(listings.cityId, now);
+  const total = sql<number>`sum(${open.total})::int`;
+  return db
     .select({ name: cities.state, listingCount: total })
     .from(cities)
-    .where(sql`${cities.listingCount} > 0`)
+    .innerJoin(open, eq(open.ownerId, cities.id))
     .groupBy(cities.state)
     .orderBy(desc(total), asc(cities.state));
-
-  return rows;
 }
 
-export async function findBanks(limit = 20): Promise<BankFacet[]> {
-  const rows = await db
-    .select({
-      slug: banks.slug,
-      name: banks.name,
-      shortName: banks.shortName,
-      listingCount: banks.listingCount,
-      logoUrl: banks.logoUrl,
-    })
+export async function findBanks(limit = 20, now = new Date()): Promise<BankFacet[]> {
+  const open = openAuctionsBy(listings.bankId, now);
+  return db
+    .select({ ...bankColumns, listingCount: countOrZero(open.total) })
     .from(banks)
+    .leftJoin(open, eq(open.ownerId, banks.id))
     .orderBy(asc(banks.displayOrder), asc(banks.name))
     .limit(clamp(limit, 20, 100));
-
-  return rows;
 }
 
-export async function findCategories(): Promise<CategoryFacet[]> {
-  const rows = await db
+export async function findCategories(now = new Date()): Promise<CategoryFacet[]> {
+  const open = openAuctionsBy(listings.categoryId, now);
+  return db
     .select({
       slug: categories.slug,
       name: categories.name,
       iconKey: categories.iconKey,
-      listingCount: categories.listingCount,
+      listingCount: countOrZero(open.total),
       assetType: categories.assetType,
     })
     .from(categories)
+    .leftJoin(open, eq(open.ownerId, categories.id))
     .orderBy(asc(categories.displayOrder), asc(categories.name));
+}
 
-  return rows;
+const bankColumns = { slug: banks.slug, name: banks.name, shortName: banks.shortName, logoUrl: banks.logoUrl };
+const countOrZero = (total: SQL.Aliased<number>) => sql<number>`coalesce(${total}, 0)`;
+
+/** How much is on offer right now, for the site's headline figures. */
+export async function findOpenFigures(now = new Date()): Promise<SiteFigures> {
+  const [row] = await db
+    .select({ listings: sql<number>`count(*)::int`, banks: sql<number>`count(distinct ${listings.bankId})::int` })
+    .from(listings)
+    .innerJoin(displayAuctionJoin(now), sql`true`)
+    .where(openScope());
+  return row ?? { listings: 0, banks: 0 };
+}
+
+export async function findBank(slug: string): Promise<Omit<BankFacet, 'listingCount'> | null> {
+  const [row] = await db.select(bankColumns).from(banks).where(eq(banks.slug, slug)).limit(1);
+  return row ?? null;
+}
+
+export async function findCity(slug: string): Promise<Omit<CityFacet, 'listingCount'> | null> {
+  const [row] = await db
+    .select({ slug: cities.slug, name: cities.name, state: cities.state })
+    .from(cities)
+    .where(eq(cities.slug, slug))
+    .limit(1);
+  return row ?? null;
+}
+
+/**
+ * States and cities for the location filters (`GET /api/locations`). Only places with open
+ * auctions, so no option leads to an empty page.
+ */
+export async function findLocationIndex(now = new Date()): Promise<LocationIndex> {
+  const rows = await findCitiesWithListings(100, undefined, now);
+  const sorted = rows.sort((a, b) => a.state.localeCompare(b.state) || a.name.localeCompare(b.name));
+
+  const states = new Map<string, LocationIndex['states'][number]>();
+  for (const city of sorted) {
+    const slug = stateSlug(city.state);
+    const entry = states.get(slug) ?? { slug, name: city.state, listingCount: 0 };
+    entry.listingCount += city.listingCount;
+    states.set(slug, entry);
+  }
+  return { states: [...states.values()], cities: sorted };
 }
 
 function clamp(value: number, fallback: number, max: number): number {
   if (!Number.isFinite(value)) return fallback;
   return Math.min(Math.max(Math.trunc(value), 1), max);
-}
-
-/**
- * States and cities with public inventory, for the location filters (`GET /api/locations`).
- *
- * Counted live from `listings` under `publicScope()`, not read from the denormalised
- * `cities.listing_count`: that counter is refreshed only by the seed today, and a filter
- * offering a city that has nothing public — or hiding one that does — is worse than a
- * grouped count over a small table.
- */
-export async function findLocationIndex(): Promise<LocationIndex> {
-  const count = sql<number>`count(*)::int`;
-  const rows = await db
-    .select({ slug: cities.slug, name: cities.name, state: cities.state, listingCount: count })
-    .from(listings)
-    .innerJoin(cities, eq(cities.id, listings.cityId))
-    .where(publicScope())
-    .groupBy(cities.slug, cities.name, cities.state)
-    .orderBy(asc(cities.state), asc(cities.name));
-
-  const states = new Map<string, LocationIndex['states'][number]>();
-  for (const row of rows) {
-    const slug = stateSlug(row.state);
-    const entry = states.get(slug) ?? { slug, name: row.state, listingCount: 0 };
-    entry.listingCount += row.listingCount;
-    states.set(slug, entry);
-  }
-
-  return { states: [...states.values()], cities: rows };
-}
-
-/**
- * Recount the denormalised `listing_count` on cities, banks and categories from the
- * published listings they hold, under the same `publicScope()` every public read uses.
- *
- * Exact, unlike the seed's `greatest(...)`, which keeps the demo's flattering figures:
- * this is what a scheduled job runs against real data. Only rows whose count changed are
- * written, so a run over a quiet catalogue touches nothing.
- */
-export async function refreshListingCounters(): Promise<{ cities: number; banks: number; categories: number }> {
-  const live = (column: typeof listings.cityId | typeof listings.bankId | typeof listings.categoryId, id: SQL) =>
-    sql<number>`(select count(*)::int from ${listings} where ${column} = ${id} and ${publicScope()})`;
-
-  const [cityRows, bankRows, categoryRows] = await Promise.all([
-    db
-      .update(cities)
-      .set({ listingCount: live(listings.cityId, sql`${cities.id}`) })
-      .where(sql`${cities.listingCount} is distinct from ${live(listings.cityId, sql`${cities.id}`)}`)
-      .returning({ id: cities.id }),
-    db
-      .update(banks)
-      .set({ listingCount: live(listings.bankId, sql`${banks.id}`) })
-      .where(sql`${banks.listingCount} is distinct from ${live(listings.bankId, sql`${banks.id}`)}`)
-      .returning({ id: banks.id }),
-    db
-      .update(categories)
-      .set({ listingCount: live(listings.categoryId, sql`${categories.id}`) })
-      .where(sql`${categories.listingCount} is distinct from ${live(listings.categoryId, sql`${categories.id}`)}`)
-      .returning({ id: categories.id }),
-  ]);
-
-  return { cities: cityRows.length, banks: bankRows.length, categories: categoryRows.length };
 }

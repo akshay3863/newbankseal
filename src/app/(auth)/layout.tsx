@@ -1,7 +1,9 @@
 import Image from 'next/image';
 import { BellRing, Landmark, Lock, ShieldCheck } from 'lucide-react';
 import { Wordmark } from '@/components/layout/wordmark';
+import { formatCount } from '@/lib/format';
 import { siteConfig } from '@/lib/site-config';
+import { getSiteFigures } from '@/server/services/home-service';
 
 /**
  * Shell for the authentication routes: the form on one half, a full-bleed brand panel
@@ -21,19 +23,25 @@ import { siteConfig } from '@/lib/site-config';
  * The image is a local asset rather than a remote one: an auth screen is the worst
  * place to depend on a third-party host, and it keeps `img-src` tight.
  */
-const PROOF = [
-  { icon: ShieldCheck, title: 'Verified listings', body: 'Every lot is checked against the bank’s own auction notice.' },
-  { icon: BellRing, title: 'Deadline reminders', body: 'Alerts before EMD submission and auction dates close.' },
-  { icon: Landmark, title: '15+ partner banks', body: 'SARFAESI and bank-seized assets from across India.' },
-] as const;
+export default async function AuthLayout({ children }: { children: React.ReactNode }) {
+  // Signing in must not depend on a marketing figure.
+  const figures = await getSiteFigures().catch(() => null);
 
-const STATS = [
-  ['50+', 'Active listings'],
-  ['70+', 'Buyers served'],
-  ['1–3 days', 'Verified onboarding'],
-] as const;
+  const proof = [
+    { icon: ShieldCheck, title: 'Verified listings', body: 'Every lot is checked against the bank’s own auction notice.' },
+    { icon: BellRing, title: 'Deadline reminders', body: 'Alerts before EMD submission and auction dates close.' },
+    {
+      icon: Landmark,
+      title: figures ? `${formatCount(figures.banks)} partner banks` : 'Partner banks',
+      body: 'SARFAESI and bank-seized assets from across India.',
+    },
+  ];
+  const stats = [
+    ...(figures ? [[formatCount(figures.listings), 'Active listings']] : []),
+    ['70+', 'Buyers served'],
+    ['1–3 days', 'Verified onboarding'],
+  ];
 
-export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
       <div className="relative isolate flex items-center justify-center overflow-hidden px-gutter py-section-lg">
@@ -55,7 +63,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
           {/* The panel's argument, compressed to a strip on the screens that lose it. */}
           <ul className="mb-block flex flex-wrap justify-center gap-x-4 gap-y-2 lg:hidden">
-            {PROOF.map(({ icon: Icon, title }) => (
+            {proof.map(({ icon: Icon, title }) => (
               <li key={title} className="flex items-center gap-1.5 text-2xs font-medium text-ink-500">
                 <Icon className="size-3.5 text-brand-600" aria-hidden="true" />
                 {title}
@@ -112,7 +120,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             </div>
 
             <ul className="mt-block space-y-5">
-              {PROOF.map(({ icon: Icon, title, body }) => (
+              {proof.map(({ icon: Icon, title, body }) => (
                 <li key={title} className="flex gap-3.5">
                   <span
                     aria-hidden="true"
@@ -129,7 +137,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             </ul>
 
             <dl className="mt-auto grid grid-cols-3 gap-4 border-t border-white/15 pt-6">
-              {STATS.map(([value, label]) => (
+              {stats.map(([value, label]) => (
                 <div key={label}>
                   <dt className="sr-only">{label}</dt>
                   <dd>

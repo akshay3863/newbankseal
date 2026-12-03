@@ -1,16 +1,15 @@
 import 'server-only';
 
+import { unstable_cache } from 'next/cache';
 import type {
   BankFacet,
   CategoryFacet,
   ListingSearchResult,
   LocalityFacet,
 } from '@/domain/listing';
-import { logger } from '@/lib/logger';
 import type { ExploreQuery } from '@/lib/validation/listing';
-import { findBanks, findCategories } from '@/server/repositories/catalog-repository';
+import { findBanks, findCategories, findCity } from '@/server/repositories/catalog-repository';
 import { findLocalityFacets, searchListings } from '@/server/repositories/listing-repository';
-import { buildExploreFallback } from './explore-fallback';
 
 export interface ExplorePageData {
   results: ListingSearchResult;
@@ -21,60 +20,38 @@ export interface ExplorePageData {
   cityName: string | null;
 }
 
+/** The filter options are the same for every visitor, so they are shared; see `home-service`. */
+const loadFilterOptions = unstable_cache(
+  async () => {
+    const [banks, categories] = await Promise.all([findBanks(16), findCategories()]);
+    return { banks, categories };
+  },
+  ['explore-filter-options'],
+  { revalidate: 300, tags: ['listings', 'catalog'] },
+);
+
 /**
  * Aggregates everything the browse page renders.
  *
- * Not cached, unlike the homepage: the result depends on the visitor's filters, so a
- * shared cache would either thrash on cardinality or serve one visitor's filtered page
- * to another. The reference data it joins is small and indexed; the listing query is
- * the only one that touches volume, and it is bounded by page size.
+ * The results are not cached, unlike the homepage: they depend on the visitor's filters, so
+ * a shared cache would thrash. The listing query is bounded by page size.
  */
 export async function getExplorePageData(query: ExploreQuery): Promise<ExplorePageData> {
-  if (shouldUseSeedFallback()) return buildExploreFallback(query);
-
-  const [results, banks, categories] = await Promise.all([
+  const [results, options, city, localities] = await Promise.all([
     searchListings(query),
-    findBanks(16),
-    findCategories(),
+    loadFilterOptions(),
+    query.city ? findCity(query.city) : null,
+    // Localities are scoped to a city, so there is nothing to show until one is chosen.
+    query.city ? findLocalityFacets(query.city, 10) : [],
   ]);
 
-  // Localities are scoped to a city, so there is nothing to show until one is chosen.
-  const localities = query.city ? await findLocalityFacets(query.city, 10) : [];
-
-  return {
-    results,
-    localities,
-    banks,
-    categories,
-    cityName: localities[0]?.cityName ?? results.items[0]?.locationLabel.split(', ')[1] ?? null,
-  };
+  return { results, localities, ...options, cityName: city?.name ?? null };
 }
 
 /**
  * One page of public search results — `GET /api/listings` (ADR D13: the API wraps the
  * same repository call the browse page makes, so the two cannot return different lots).
  */
-export async function searchPublicListings(query: ExploreQuery): Promise<ListingSearchResult> {
-  if (shouldUseSeedFallback()) return buildExploreFallback(query).results;
+export function searchPublicListings(query: ExploreQuery): Promise<ListingSearchResult> {
   return searchListings(query);
-}
-
-/**
- * Before the database exists, render from seed data — same rule as the homepage:
- * development and the build only. A serving production process without a database
- * fails loudly rather than showing placeholder lots.
- */
-function shouldUseSeedFallback(): boolean {
-  if (process.env.DATABASE_URL) return false;
-
-  const isBuildPhase = process.env.NEXT_PHASE === 'phase-production-build';
-  if (process.env.NODE_ENV === 'production' && !isBuildPhase) {
-    logger.error('explore.database_not_configured');
-    throw new Error('DATABASE_URL is not configured.');
-  }
-
-  logger.warn('explore.using_fallback_content', {
-    reason: 'DATABASE_URL is unset — run `npm run db:migrate && npm run db:seed` to use real data.',
-  });
-  return true;
 }

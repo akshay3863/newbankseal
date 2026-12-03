@@ -105,8 +105,7 @@ which workstream owns which files.
   logged in development; in production they fail and are logged, so nobody can reset a
   password there yet.
 - `sessions.persistent` should be added with the next schema migration (`session.ts`).
-- Denormalised counters (`cities.listing_count`, `banks.listing_count`,
-  `categories.listing_count`) are recounted by `refreshCatalogCounters()` in
-  `catalog-service.ts`, but nothing schedules it yet — it needs a cron route (06).
+- The `listing_count` columns are no longer read: counts are live, under `openScope()`.
+  Drop them with the next migration, along with the inline auction columns on `listings`.
 - `/banks/[slug]` is linked from the homepage and the detail page but not yet built.
   The user menu's `/watchlist` link 404s until `/account` exists.

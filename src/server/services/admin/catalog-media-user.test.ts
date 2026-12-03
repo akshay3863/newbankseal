@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { auditLogs, banks, categories, cities, listingImages, users } from '@/db/schema';
+import { auditLogs, listingImages, users } from '@/db/schema';
 import { LISTING_IMAGE_POLICY } from '@/domain/media';
 import { AppError } from '@/lib/errors';
 import { createBankSchema, createCitySchema, updateBankSchema, updateCitySchema } from '@/lib/validation/admin-catalog';
@@ -10,9 +10,8 @@ import { createTestDb, type TestDb } from '@/test/db';
 import { IDS, insertFixtures } from '@/test/fixtures';
 
 /**
- * The rest of 02's admin services — banks, cities, users, listing images — and the
- * counter refresh, on PGlite with the real audit writer. Same harness as
- * `listing-admin-service.test.ts`.
+ * The rest of 02's admin services — banks, cities, users, listing images — on PGlite with
+ * the real audit writer. Same harness as `listing-admin-service.test.ts`.
  */
 
 const state = vi.hoisted(() => ({ db: undefined as unknown as TestDb }));
@@ -31,7 +30,6 @@ vi.mock('@/lib/logger', () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn: 
 const catalog = await import('./catalog-admin-service');
 const media = await import('./listing-media-service');
 const people = await import('./user-admin-service');
-const { refreshCatalogCounters } = await import('@/server/services/catalog-service');
 const { revalidateTag } = await import('next/cache');
 
 const admin: SessionContext = {
@@ -231,25 +229,5 @@ describe('listing images', () => {
     expect(afterAdded).toEqual({ images: [], removedPublicId: asset(listingId, 'z').publicId });
     expect((await auditFor(added!.id)).map((row) => row.action)).toEqual(['media.uploaded', 'media.deleted']);
     expect((await rejection(media.deleteListingImage(buyer, listingId, added!.id))).code).toBe('FORBIDDEN');
-  });
-});
-
-describe('counter refresh', () => {
-  it('sets each counter to the live published count, and a second run changes nothing', async () => {
-    const changed = await refreshCatalogCounters();
-    expect(changed.cities).toBeGreaterThan(0);
-    expect(revalidateTag).toHaveBeenCalledWith('catalog');
-
-    const [pune] = await state.db.select().from(cities).where(eq(cities.slug, 'pune'));
-    // The fixture counter said 9; eight are published and live.
-    expect(pune?.listingCount).toBe(8);
-    const [sbi] = await state.db.select().from(banks).where(eq(banks.slug, 'sbi'));
-    expect(sbi?.listingCount).toBe(8);
-    const [flat] = await state.db.select().from(categories).where(eq(categories.slug, 'flat'));
-    expect(flat?.listingCount).toBe(9);
-
-    vi.mocked(revalidateTag).mockClear();
-    expect(await refreshCatalogCounters()).toEqual({ cities: 0, banks: 0, categories: 0 });
-    expect(revalidateTag).not.toHaveBeenCalled();
   });
 });

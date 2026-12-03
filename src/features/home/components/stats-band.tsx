@@ -1,3 +1,4 @@
+import type { SiteFigures } from '@/domain/listing';
 import { cn } from '@/lib/cn';
 import { CountUp } from './count-up';
 
@@ -11,21 +12,22 @@ import { CountUp } from './count-up';
  * Each figure counts up as the band scrolls into view. Only the number moves; a prefix
  * or unit stays put, so "1–3 days" counts its upper bound and never reads as "1–0".
  */
-const STATS = [
-  { to: 50, suffix: '+', label: 'Active listings' },
-  { to: 70, suffix: '+', label: 'Happy Clients' },
-  { to: 15, suffix: '+', label: 'Partner banks' },
-  { from: 1, to: 3, prefix: '1–', suffix: ' days', label: 'Verified onboarding' },
-] as const;
+export function StatsBand({ figures, className }: { figures: SiteFigures; className?: string }) {
+  const stats = [
+    { to: figures.listings, suffix: '', label: 'Active listings' },
+    // No data behind these two: they are the owner's own claims (ADR §8, question 3).
+    { to: 70, suffix: '+', label: 'Happy Clients' },
+    { to: figures.banks, suffix: '', label: 'Partner banks' },
+    { from: 1, to: 3, prefix: '1–', suffix: ' days', label: 'Verified onboarding' },
+  ];
 
-export function StatsBand({ className }: { className?: string }) {
   return (
     <div
       className={cn('rounded-[1.75rem] bg-surface px-4 py-9 shadow-lift sm:px-8 sm:py-11', className)}
       aria-label="Marketplace at a glance"
     >
       <dl className="grid grid-cols-2 gap-y-9 lg:grid-cols-4">
-        {STATS.map((stat, index) => (
+        {stats.map((stat, index) => (
           // The label is the real `dt` and the figure the `dd`, as the list requires, and
           // `flex-col-reverse` puts the figure on top as the design draws it. The label
           // used to be written twice, a hidden `dt` and a visible copy inside the `dd`,
@@ -46,9 +48,9 @@ export function StatsBand({ className }: { className?: string }) {
             <dt className="mt-3 text-body text-ink-800">{stat.label}</dt>
             <dd>
               <CountUp
-                from={'from' in stat ? stat.from : 0}
+                from={stat.from}
                 to={stat.to}
-                prefix={'prefix' in stat ? stat.prefix : ''}
+                prefix={stat.prefix}
                 suffix={stat.suffix}
                 className="block font-display text-h1 leading-none font-extrabold text-brand-600"
               />

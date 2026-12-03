@@ -2,20 +2,19 @@ import { NextRequest } from 'next/server';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionContext } from '@/server/auth/session';
 import { createTestDb, type TestDb } from './db';
-import { IDS, insertFixtures } from './fixtures';
+import { IDS, insertFixtures, NOW } from './fixtures';
 
 /**
  * 02 acceptance, end to end: the real route modules, `defineRoute`, services and
  * repositories against PGlite. Only the session, request context, audit sink and logger
- * are stubbed. The clock is real, so these assert on shape and scoping rather than on
- * which fixture auctions are currently live.
+ * are stubbed. The clock stands at the fixtures' `NOW`: their auctions have fixed dates, and
+ * would otherwise end one by one as real time passed them.
  */
 
 const state = vi.hoisted(() => {
   process.env.SESSION_SECRET = 's'.repeat(40);
   process.env.CSRF_SECRET = 'c'.repeat(40);
   process.env.APP_URL = 'http://localhost:3000';
-  // Any value makes the services take the database path rather than the seed fallback.
   process.env.DATABASE_URL = 'postgres://pglite@localhost/test';
   return { db: undefined as unknown as TestDb, session: null as SessionContext | null };
 });
@@ -80,6 +79,7 @@ async function read(response: Response) {
 let ids: Map<string, string>;
 
 beforeAll(async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW });
   state.db = await createTestDb();
   ids = await insertFixtures(state.db);
 }, 30_000);
@@ -140,9 +140,8 @@ describe('reference data', () => {
     const { body } = await read(await locationsRoute.GET(get('/api/locations')));
     expect(body?.data.states.map((state: { slug: string }) => state.slug)).toEqual(['maharashtra', 'tamil-nadu']);
     const pune = body?.data.cities.find((city: { slug: string }) => city.slug === 'pune');
-    // Counted live under publicScope — 8 published Pune fixtures — not read from the
-    // denormalised `cities.listing_count`, which the fixture deliberately sets to 9.
-    expect(pune.listingCount).toBe(8);
+    // Live, and only auctions still open: 8 are published and one of those has ended.
+    expect(pune.listingCount).toBe(7);
   });
 });
 

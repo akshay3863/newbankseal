@@ -1,4 +1,4 @@
-import { asc, eq, sql } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import type * as schema from './schema';
 import { articles, auctions, banks, categories, cities, listingImages, listings } from './schema';
@@ -27,12 +27,11 @@ export async function insertSeedData(db: SeedTarget): Promise<void> {
         slug: city.slug,
         name: city.name,
         state: city.state,
-        listingCount: city.listingCount,
         isPopular: city.isPopular ? 1 : 0,
       })
       .onConflictDoUpdate({
         target: cities.slug,
-        set: { name: city.name, state: city.state, listingCount: city.listingCount, isPopular: city.isPopular ? 1 : 0 },
+        set: { name: city.name, state: city.state, isPopular: city.isPopular ? 1 : 0 },
       });
   }
 
@@ -44,7 +43,6 @@ export async function insertSeedData(db: SeedTarget): Promise<void> {
         slug: bank.slug,
         name: bank.name,
         shortName: bank.shortName,
-        listingCount: bank.listingCount,
         displayOrder: bank.displayOrder,
         logoUrl: bank.logoUrl,
       })
@@ -53,7 +51,6 @@ export async function insertSeedData(db: SeedTarget): Promise<void> {
         set: {
           name: bank.name,
           shortName: bank.shortName,
-          listingCount: bank.listingCount,
           displayOrder: bank.displayOrder,
           logoUrl: bank.logoUrl,
         },
@@ -69,7 +66,6 @@ export async function insertSeedData(db: SeedTarget): Promise<void> {
         name: category.name,
         assetType: category.assetType,
         iconKey: category.iconKey,
-        listingCount: category.listingCount,
         displayOrder: category.displayOrder,
       })
       .onConflictDoUpdate({
@@ -78,7 +74,6 @@ export async function insertSeedData(db: SeedTarget): Promise<void> {
           name: category.name,
           assetType: category.assetType,
           iconKey: category.iconKey,
-          listingCount: category.listingCount,
           displayOrder: category.displayOrder,
         },
       });
@@ -121,7 +116,7 @@ export async function insertSeedData(db: SeedTarget): Promise<void> {
 
     const [row] = await db
       .insert(listings)
-      .values({ ...listingValues, slug: listing.slug, publishedAt: new Date() })
+      .values({ ...listingValues, slug: listing.slug, publishedAt: new Date(listing.publishedAt) })
       .onConflictDoUpdate({ target: listings.slug, set: { ...listingValues, updatedAt: new Date() } })
       .returning({ id: listings.id });
 
@@ -169,6 +164,7 @@ export async function insertSeedData(db: SeedTarget): Promise<void> {
         slug: article.slug,
         title: article.title,
         excerpt: article.excerpt,
+        body: article.body,
         coverImageUrl: article.coverImageUrl,
         readMinutes: article.readMinutes,
         publishedAt: new Date(article.publishedAt),
@@ -178,21 +174,12 @@ export async function insertSeedData(db: SeedTarget): Promise<void> {
         set: {
           title: article.title,
           excerpt: article.excerpt,
+          body: article.body,
           coverImageUrl: article.coverImageUrl,
           publishedAt: new Date(article.publishedAt),
         },
       });
   }
-
-  console.log('Refreshing denormalised counters…');
-  // The counters the homepage reads are maintained rather than computed per request;
-  // recompute them here so seeded data is self-consistent.
-  await db.execute(sql`
-    update cities set listing_count = greatest(listing_count, (
-      select count(*) from listings l
-      where l.city_id = cities.id and l.status = 'published' and l.deleted_at is null
-    ))
-  `);
 
   console.log('Seed complete.');
 }

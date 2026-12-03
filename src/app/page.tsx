@@ -9,7 +9,7 @@ import { NewsRail } from '@/features/home/components/news-rail';
 import { TopCities } from '@/features/home/components/top-cities';
 import { ValueProps } from '@/features/home/components/value-props';
 import { siteConfig } from '@/lib/site-config';
-import { getHomepageData } from '@/server/services/home-service';
+import { getHomepageData, getSiteFigures } from '@/server/services/home-service';
 
 export const metadata: Metadata = {
   title: `${siteConfig.name} — Bank Auction Marketplace`,
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 export const revalidate = 300;
 
 export default async function HomePage() {
-  const data = await getHomepageData();
+  const [data, figures] = await Promise.all([getHomepageData(), getSiteFigures()]);
 
   const tabs: TabPanel[] = [
     {
@@ -58,7 +58,7 @@ export default async function HomePage() {
       key: 'car-auctions',
       label: 'Bank Car Auction',
       title: 'Vehicle Auctions by City',
-      items: data.citiesWithListings.slice(0, 12).map((city) => ({
+      items: data.vehicleCities.map((city) => ({
         label: city.name,
         count: city.listingCount,
         href: `/explore?city=${encodeURIComponent(city.slug)}&category=vehicle-auctions`,
@@ -68,7 +68,7 @@ export default async function HomePage() {
       key: 'commercial-auctions',
       label: 'Bank Commercial Auction',
       title: 'Commercial Auctions by City',
-      items: data.citiesWithListings.slice(0, 12).map((city) => ({
+      items: data.commercialCities.map((city) => ({
         label: city.name,
         count: city.listingCount,
         href: `/explore?city=${encodeURIComponent(city.slug)}&category=commercial-auctions`,
@@ -108,7 +108,7 @@ export default async function HomePage() {
 
       <NewsRail articles={data.articles} />
 
-      <InviteSection states={data.states} />
+      <InviteSection states={data.states} figures={figures} />
 
     </>
   );
