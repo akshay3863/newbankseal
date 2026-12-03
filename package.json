@@ -19,6 +19,7 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx src/db/seed.ts",
+    "admin:create": "tsx --env-file=.env.local --conditions=react-server scripts/create-admin.ts",
     "build:check": "NEXT_DIST_DIR=.next-verify next build"
   },
   "dependencies": {

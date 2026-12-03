@@ -16,7 +16,7 @@ export const siteConfig = {
    * Every page in `src/app/(auth)` must be listed: its layout fills the whole viewport
    * and would sit under a header it no longer leaves room for. A test holds that.
    */
-  chromelessPaths: ['/sign-in', '/sign-up'],
+  chromelessPaths: ['/sign-in', '/sign-up', '/forgot-password', '/reset-password', '/verify-email'],
 
   primaryNav: [
     { label: 'Explore', href: '/explore' },

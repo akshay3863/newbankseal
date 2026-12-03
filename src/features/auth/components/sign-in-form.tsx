@@ -114,7 +114,7 @@ export function SignInForm({ next }: { next?: string }) {
           // and below it competed with the submit button for the same glance.
           action={
             <Link
-              href="/reset-password"
+              href="/forgot-password"
               className="-my-1 py-1 text-xs font-medium text-brand-600 underline-offset-2 hover:underline"
             >
               Forgot password?

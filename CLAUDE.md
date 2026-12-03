@@ -14,6 +14,7 @@ npm test               # vitest: unit tests + architecture guards (src/test/)
 npm run build          # fails on type or lint errors by design
 npm run db:generate    # after ANY schema change
 npm run db:seed        # idempotent
+npm run admin:create   # first super admin; writes to the database in .env.local
 ```
 
 ## Non-negotiables
@@ -30,6 +31,9 @@ npm run db:seed        # idempotent
   - Server-to-server callers use `access: { kind: 'cron' }` under `/api/internal/` or
     `access: { kind: 'webhook', verify }` under `/api/webhooks/` — the only paths
     middleware admits without an `Origin` header.
+- **Guard every page, not just its layout.** `/admin` pages call `requirePagePermission`,
+  signed-in pages `requireSessionOrRedirect`. Next does not re-run a layout when moving
+  between its pages. `npm test` checks this.
 - **Never check roles inline.** Use `requirePermission(session, '<permission>')`.
   Add new permissions to the `Permission` union and `ROLE_PERMISSIONS` in
   `src/server/auth/rbac.ts`. `if (user.role === 'admin')` is a bug. The product's two
@@ -96,11 +100,10 @@ which workstream owns which files.
 
 ## Known follow-ups
 
-- Rate-limit store is in-process; swap for Redis via `setRateLimitStore` before
-  launch. On Vercel every instance counts separately, so auth limits barely bite.
-- Email verification and password reset are scaffolded (`verification_tokens` table)
-  but not built. Send through `getEmailProvider()` in `src/server/email` — it logs in
-  development; SES arrives with workstream 06.
+- No real email is sent until SES lands (06). Verification and password-reset links are
+  logged in development; in production they fail and are logged, so nobody can reset a
+  password there yet.
+- `sessions.persistent` should be added with the next schema migration (`session.ts`).
 - Denormalised counters (`cities.listing_count`, `banks.listing_count`,
   `categories.listing_count`) are recounted by `refreshCatalogCounters()` in
   `catalog-service.ts`, but nothing schedules it yet — it needs a cron route (06).

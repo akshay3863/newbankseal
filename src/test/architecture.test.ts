@@ -78,6 +78,20 @@ describe('server modules', () => {
   });
 });
 
+describe('protected pages', () => {
+  // The layout is not enough: Next does not re-run it when moving between its pages.
+  const unguarded = (dir: string, guard: RegExp) =>
+    filesUnder(dir, (path) => path.endsWith('/page.tsx')).filter((path) => !guard.test(source(path)));
+
+  it('under /admin all require a permission', () => {
+    expect(unguarded('app/admin', /\bawait requirePagePermission\(/)).toEqual([]);
+  });
+
+  it('in the signed-in area all require a session', () => {
+    expect(unguarded('app/(app)', /\bawait (requireSessionOrRedirect|requirePagePermission)\(/)).toEqual([]);
+  });
+});
+
 describe('auth pages', () => {
   it('all render without the site header and footer', () => {
     // The (auth) layout fills the viewport. A page missing from the list would render

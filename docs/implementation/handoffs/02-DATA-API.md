@@ -10,7 +10,9 @@ Continued on `main` afterwards:
 
 - `5877e1e` admin services for banks, cities, users and listing images, and the counter refresh
 
-Migration 0004 has **not** been run against any Neon database.
+Migration 0004 was applied to the `production` Neon branch on 2026-12-03, at the owner's request. It was
+rehearsed there first in a rolled-back transaction. All 32 listings kept their status and got one auction
+each. They have no notice links yet, because the old columns held none.
 
 ## 1. Summary and changed files
 
@@ -228,8 +230,6 @@ Run these on a Neon dev branch only.
 ## 5. Remaining work and cross-team requests
 
 **Still to do in 02**
-- Apply 0004 to a Neon development branch and run manual QA step 1. This also exercises
-  `withTransaction` over a real connection.
 - A follow-up migration that drops the deprecated inline auction columns on `listings`, once 0004 has
   been verified on production data (D8 step 4).
 

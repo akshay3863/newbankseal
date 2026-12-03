@@ -66,6 +66,12 @@ export class AppError extends Error {
 
 export const badRequest = (m?: string) => new AppError('BAD_REQUEST', m, { expose: Boolean(m) });
 export const unauthenticated = () => new AppError('UNAUTHENTICATED');
+/**
+ * A failed sign-in. One sentence for every cause — unknown address, wrong password,
+ * locked or suspended account — so the response never says which it was.
+ */
+export const invalidCredentials = () =>
+  new AppError('UNAUTHENTICATED', 'That email and password do not match. Check them and try again.', { expose: true });
 export const forbidden = () => new AppError('FORBIDDEN');
 export const notFound = () => new AppError('NOT_FOUND');
 export const conflict = (m?: string) => new AppError('CONFLICT', m, { expose: Boolean(m) });

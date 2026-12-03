@@ -44,6 +44,17 @@ export const phoneSchema = z
   .transform((value) => value.replace(/[\s-]/g, ''))
   .pipe(z.string().regex(/^(\+91)?[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number'));
 
+export const PASSWORD_CONTAINS_EMAIL = 'Password must not contain your email address';
+
+/**
+ * Sign-up checks this in its schema. A reset or password change doesn't carry the email
+ * in its body, so the service checks it against the account instead.
+ */
+export function passwordContainsEmail(password: string, email: string): boolean {
+  const localPart = email.toLowerCase().split('@')[0] ?? '';
+  return localPart.length >= 4 && password.toLowerCase().includes(localPart);
+}
+
 export const signUpSchema = z
   .object({
     fullName: fullNameSchema,
@@ -60,13 +71,10 @@ export const signUpSchema = z
     message: 'Passwords do not match',
     path: ['confirmPassword'],
   })
-  .refine(
-    (data) => {
-      const localPart = data.email.split('@')[0] ?? '';
-      return localPart.length < 4 || !data.password.toLowerCase().includes(localPart);
-    },
-    { message: 'Password must not contain your email address', path: ['password'] },
-  );
+  .refine((data) => !passwordContainsEmail(data.password, data.email), {
+    message: PASSWORD_CONTAINS_EMAIL,
+    path: ['password'],
+  });
 
 export const signInSchema = z.object({
   email: emailSchema,
@@ -91,11 +99,42 @@ export const signInSchema = z.object({
  * and would leave the site, which is the classic open-redirect bug.
  */
 export function isSafeRedirectPath(value: string): boolean {
-  if (!value.startsWith('/') || value.startsWith('//')) return false;
+  if (!value.startsWith('/')) return false;
   if (value.includes('\\')) return false;
+  // Anywhere in the path, not just at the front: `/.//evil.com` resolves to the path
+  // `//evil.com`, which becomes protocol-relative if anything re-reads it as a link.
+  if ((value.split('?')[0] ?? '').includes('//')) return false;
   return /^\/[\w\-./?=&%+]*$/.test(value);
 }
 
+/** 32 random bytes in URL-safe base64: what `randomToken(32)` produces. */
+const emailedToken = z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'This link is not valid');
+
+export const forgotPasswordSchema = z.object({ email: emailSchema }).strict();
+export const verifyEmailSchema = z.object({ token: emailedToken }).strict();
+
+/** Typed twice in the form; only the one value is sent. */
+export const resetPasswordSchema = z.object({ token: emailedToken, password: passwordSchema }).strict();
+
+export const changePasswordSchema = z
+  .object({ currentPassword: z.string().min(1, 'Enter your current password').max(128), newPassword: passwordSchema })
+  .strict()
+  .refine((data) => data.currentPassword !== data.newPassword, {
+    message: 'Choose a password you are not already using',
+    path: ['newPassword'],
+  });
+
+/** Email is the sign-in identity and is not editable here. A blank phone clears it. */
+export const updateProfileSchema = z
+  .object({ fullName: fullNameSchema.optional(), phone: phoneSchema.or(z.literal('')).optional() })
+  .strict()
+  .refine((data) => Object.keys(data).length > 0, { message: 'Nothing to update' });
+
+export const sessionIdParamSchema = z.object({ id: z.string().uuid() });
+
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type SignUpInput = z.infer<typeof signUpSchema>;
 export type SignInInput = z.infer<typeof signInSchema>;
 

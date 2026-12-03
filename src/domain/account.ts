@@ -50,3 +50,22 @@ export const DEFAULT_NOTIFICATION_PREFERENCE: NotificationPreference = {
   savedSearchDigests: false,
   updatedAt: null,
 };
+
+/** The signed-in user's own details. Email is the sign-in identity and is read-only. */
+export interface AccountProfile {
+  fullName: string;
+  email: string;
+  phone: string | null;
+  emailVerified: boolean;
+}
+
+/** One device the user is signed in on. */
+export interface AccountSession {
+  id: string;
+  /** The session making this request. */
+  current: boolean;
+  ipAddress: string | null;
+  userAgent: string | null;
+  createdAt: string;
+  lastUsedAt: string;
+}

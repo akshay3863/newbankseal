@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { cache } from 'react';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { unauthenticated } from '@/lib/errors';
 import { getSessionContext, type SessionContext } from './session';
 import { hasPermission, type Permission } from './rbac';
@@ -27,6 +27,19 @@ export async function requireSessionOrRedirect(returnTo: string): Promise<Sessio
   if (!session) {
     redirect(`/sign-in?next=${encodeURIComponent(returnTo)}`);
   }
+  return session;
+}
+
+/**
+ * For pages behind a permission, `/admin/**` above all. Signed out goes to sign-in; signed
+ * in without the permission gets the ordinary 404, so the page's existence isn't confirmed.
+ *
+ * Call it in every page, not only the layout: Next does not re-run a layout when moving
+ * between its pages, so a layout check alone can outlive the session it checked.
+ */
+export async function requirePagePermission(permission: Permission, returnTo: string): Promise<SessionContext> {
+  const session = await requireSessionOrRedirect(returnTo);
+  if (!hasPermission(session.user.role, permission)) notFound();
   return session;
 }
 

@@ -3,10 +3,18 @@ import 'server-only';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { users } from '@/db/schema';
-import { AppError, conflict, unauthenticated } from '@/lib/errors';
+import { withTransaction } from '@/db/transaction';
+import { AppError, conflict, invalidCredentials, unauthenticated, validationFailed } from '@/lib/errors';
 import { logger } from '@/lib/logger';
-import type { SignInInput, SignUpInput } from '@/lib/validation/auth';
-import { createSession, revokeAllSessions } from '@/server/auth/session';
+import {
+  PASSWORD_CONTAINS_EMAIL,
+  passwordContainsEmail,
+  type ChangePasswordInput,
+  type SignInInput,
+  type SignUpInput,
+} from '@/lib/validation/auth';
+import { replacePassword } from '@/server/auth/credentials';
+import { createSession, type SessionContext } from '@/server/auth/session';
 import { ALGO_VERSION, burnEquivalentWork, hashPassword, needsRehash, verifyPassword } from '@/server/security/password';
 import { checkRateLimit, RATE_LIMITS, resetRateLimit } from '@/server/security/rate-limit';
 import type { RequestContext } from '@/server/security/request-context';
@@ -56,8 +64,8 @@ export async function registerUser(input: SignUpInput, context: RequestContext):
         // New accounts always start as buyers. Role elevation is a separate,
         // audited administrative action — never something a signup body can request.
         role: 'buyer',
-        // Kept `active` so the product is usable immediately; wire email verification
-        // to flip this to `pending_verification` when the mail provider is connected.
+        // Usable immediately. The address is confirmed separately (`emailVerifiedAt`);
+        // requiring it to sign in would lock everyone out until SES exists (06).
         status: 'active',
         acceptedTermsAt: new Date(),
         marketingOptIn: input.marketingOptIn ?? false,
@@ -116,7 +124,6 @@ export async function authenticateUser(input: SignInInput, context: RequestConte
       status: users.status,
       passwordHash: users.passwordHash,
       passwordAlgoVersion: users.passwordAlgoVersion,
-      failedLoginCount: users.failedLoginCount,
       lockedUntil: users.lockedUntil,
     })
     .from(users)
@@ -132,7 +139,7 @@ export async function authenticateUser(input: SignInInput, context: RequestConte
       metadata: { reason: 'unknown_email' },
       context,
     });
-    throw unauthenticated();
+    throw invalidCredentials();
   }
 
   // Layer 2: per-account lockout, effective even against a distributed attack.
@@ -144,14 +151,14 @@ export async function authenticateUser(input: SignInInput, context: RequestConte
       metadata: { reason: 'account_locked' },
       context,
     });
-    throw unauthenticated();
+    throw invalidCredentials();
   }
 
   const passwordValid = await verifyPassword(account.passwordHash, input.password);
 
   if (!passwordValid) {
-    await registerFailedAttempt(account.id, account.failedLoginCount, context);
-    throw unauthenticated();
+    await registerFailedAttempt(account.id, context);
+    throw invalidCredentials();
   }
 
   // A correct password on a suspended or deactivated account still gets nothing, and
@@ -164,7 +171,7 @@ export async function authenticateUser(input: SignInInput, context: RequestConte
       metadata: { reason: `status_${account.status}` },
       context,
     });
-    throw unauthenticated();
+    throw invalidCredentials();
   }
 
   // Success: clear both throttles and upgrade the hash if the parameters have moved on.
@@ -202,69 +209,68 @@ export async function authenticateUser(input: SignInInput, context: RequestConte
 }
 
 /**
- * Change a password and cut every other session loose.
+ * Change a password and cut every other session loose (`replacePassword`).
  *
- * Revoking siblings is the point of the operation: if the password is being changed
- * because it leaked, a session the attacker already holds must not survive it.
- *
- * Pass the caller's `session.persistent` so the replacement keeps their "Remember me"
- * choice. A browser session must not come back as a 30-day one.
+ * The caller is signed in, so a wrong current password can be named as such. It is
+ * rate-limited per account: a stolen session must not become a way to guess the password.
+ * The replacement session keeps the caller's "Remember me" choice.
  */
 export async function changePassword(
-  userId: string,
-  currentPassword: string,
-  newPassword: string,
+  session: SessionContext | null,
+  input: ChangePasswordInput,
   context: RequestContext,
-  { persistent }: { persistent: boolean },
 ): Promise<void> {
+  if (!session) throw unauthenticated();
+  const { id: userId, email, role } = session.user;
+
+  const limitKey = `change-password|${userId}`;
+  if (!(await checkRateLimit(RATE_LIMITS.login, limitKey)).allowed) throw new AppError('RATE_LIMITED');
+
   const [account] = await db
-    .select({ id: users.id, passwordHash: users.passwordHash, role: users.role })
+    .select({ passwordHash: users.passwordHash })
     .from(users)
     .where(and(eq(users.id, userId), isNull(users.deletedAt)))
     .limit(1);
 
-  if (!account || !(await verifyPassword(account.passwordHash, currentPassword))) {
+  if (!account || !(await verifyPassword(account.passwordHash, input.currentPassword))) {
     await recordAudit({ action: 'auth.password_changed', outcome: 'failure', actorUserId: userId, context });
-    throw unauthenticated();
+    throw validationFailed({ currentPassword: ['That is not your current password'] });
+  }
+  if (passwordContainsEmail(input.newPassword, email)) {
+    throw validationFailed({ newPassword: [PASSWORD_CONTAINS_EMAIL] });
   }
 
-  const now = new Date();
-  await db
-    .update(users)
-    .set({
-      passwordHash: await hashPassword(newPassword),
-      passwordAlgoVersion: ALGO_VERSION,
-      passwordChangedAt: now,
-      updatedAt: now,
-    })
-    .where(eq(users.id, userId));
-
-  await revokeAllSessions(userId);
-  await createSession(userId, context, { persistent });
+  const passwordHash = await hashPassword(input.newPassword);
+  await withTransaction((tx) => replacePassword(tx, userId, passwordHash));
+  await resetRateLimit(RATE_LIMITS.login, limitKey);
+  await createSession(userId, context, { persistent: session.persistent });
 
   await recordAudit({
     action: 'auth.password_changed',
     actorUserId: userId,
-    actorRole: account.role,
+    actorRole: role,
     entityType: 'user',
     entityId: userId,
     context,
   });
 }
 
-async function registerFailedAttempt(userId: string, currentCount: number, context: RequestContext): Promise<void> {
-  const nextCount = currentCount + 1;
-  const shouldLock = nextCount >= ACCOUNT_LOCK_THRESHOLD;
-
-  await db
+async function registerFailedAttempt(userId: string, context: RequestContext): Promise<void> {
+  const lockUntil = new Date(Date.now() + ACCOUNT_LOCK_DURATION_MS).toISOString();
+  const [updated] = await db
     .update(users)
     .set({
-      // Incremented in SQL so two concurrent attempts can't both read 3 and write 4.
+      // Counted and locked in one statement. Deciding from a count read earlier let a
+      // burst of parallel guesses slip past the threshold, or clear a lock just set.
       failedLoginCount: sql`${users.failedLoginCount} + 1`,
-      lockedUntil: shouldLock ? new Date(Date.now() + ACCOUNT_LOCK_DURATION_MS) : null,
+      lockedUntil: sql`case when ${users.failedLoginCount} + 1 >= ${ACCOUNT_LOCK_THRESHOLD}::int
+        then ${lockUntil}::timestamptz else ${users.lockedUntil} end`,
       updatedAt: new Date(),
     })
-    .where(eq(users.id, userId));
+    .where(eq(users.id, userId))
+    .returning({ failedLoginCount: users.failedLoginCount });
+  const nextCount = updated?.failedLoginCount ?? 0;
+  const shouldLock = nextCount >= ACCOUNT_LOCK_THRESHOLD;
 
   await recordAudit({
     action: shouldLock ? 'auth.account_locked' : 'auth.login',

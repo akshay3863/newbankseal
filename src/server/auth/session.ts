@@ -44,10 +44,10 @@ const SESSION_LIFETIMES = {
  * therefore persistent, with far more margin than clock skew between this host and
  * the database could use up.
  *
- * This is a stopgap. Workstream 02 adds `sessions.persistent` (NOT NULL DEFAULT true,
- * since every earlier row was a 30-day session). Once that lands, write the flag in
- * `createSession` and read it here instead. The inference breaks silently if either
- * cap is moved across this boundary.
+ * The next schema migration should add `sessions.persistent` (NOT NULL DEFAULT true, since
+ * every earlier row was a 30-day session) so `createSession` can write the flag and this
+ * can read it. Until then, the inference breaks silently if either cap is moved across
+ * this boundary.
  */
 const KIND_BOUNDARY_MS = DAY_MS;
 
