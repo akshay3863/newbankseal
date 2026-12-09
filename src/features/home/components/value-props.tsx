@@ -6,9 +6,9 @@ import { siteConfig } from '@/lib/site-config';
 /**
  * "How Bank Seal Makes Asset Ownership Easier".
  *
- * The heading across the top, then three columns: two benefits on the left, the
- * photograph in the middle, three more on the right, both lists centred on the photo.
- * Below `lg` the photo moves above the benefits and they stack into one column.
+ * Three columns: the heading and two benefits on the left, the photograph in the
+ * middle, three more benefits on the right, both columns centred on the photo.
+ * Below `lg` it stacks: heading, photo, then the benefits in one column.
  */
 interface Benefit {
   icon: FeatureIconKey;
@@ -58,26 +58,33 @@ export function ValueProps() {
   return (
     <section className="mt-section-lg bg-surface py-section-lg" aria-labelledby="value-props-heading">
       <Container>
-        {/* The heading spans the section rather than sitting atop the left column. In
-            the left column it pushed that list down by its own height, so the two lists
-            started at different heights either side of the photo and the third column
-            never lined up with anything. */}
-        <h2
-          id="value-props-heading"
-          className="max-w-3xl font-display text-h2 font-extrabold text-ink-900"
-        >
-          How <span className="text-brand-600">{siteConfig.wordmark}</span> Makes Asset Ownership Easier
-        </h2>
+        <div className="grid gap-block lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)_minmax(0,1fr)] lg:items-center lg:gap-10">
+          {/* On a wide screen the heading heads the left column, above its first
+              benefit: that column holds two benefits to the right's three, so the
+              heading fills the third slot and the two columns come out the same
+              height either side of the photo.
 
-        <div className="mt-block grid gap-block lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)_minmax(0,1fr)] lg:items-center lg:gap-10">
-          <ul className="space-y-block">
-            {leftColumn.map((benefit) => (
-              <BenefitItem key={benefit.title} {...benefit} />
-            ))}
-          </ul>
+              Below `lg` the wrapper is `contents`, so the heading and the list become
+              grid items in their own right and can be ordered apart: heading first,
+              then the photo, then the benefits — the heading still opens the section
+              on a phone instead of landing under the photograph. */}
+          <div className="contents lg:block">
+            <h2
+              id="value-props-heading"
+              className="order-first font-display text-h2 font-extrabold text-ink-900"
+            >
+              How <span className="text-brand-600">{siteConfig.wordmark}</span> Makes Asset Ownership Easier
+            </h2>
+
+            <ul className="space-y-block lg:mt-block">
+              {leftColumn.map((benefit) => (
+                <BenefitItem key={benefit.title} {...benefit} />
+              ))}
+            </ul>
+          </div>
 
           {/* The design frames the photo with a white inset border and a soft shadow. */}
-          <div className="order-first mx-auto w-full max-w-sm lg:order-none lg:max-w-none">
+          <div className="-order-1 mx-auto w-full max-w-sm lg:order-none lg:max-w-none">
             <div className="relative aspect-4/3 overflow-hidden rounded-[1.85rem] bg-ink-100 shadow-lift ring-4 ring-white lg:aspect-2/3">
               <Image
                 src="/images/value-props-couple.jpg"

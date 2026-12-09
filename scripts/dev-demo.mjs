@@ -8,6 +8,7 @@
  */
 import { spawn } from 'node:child_process';
 import { rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
 
 const port = process.env.PORT ?? '3001';
 const origin = `http://localhost:${port}`;
@@ -16,7 +17,12 @@ const nowhere = 'postgres://demo:demo@demo.invalid/demo';
 // Cached pages hold ids from the last run's database, which no longer exists.
 rmSync('.next-demo/cache/fetch-cache', { recursive: true, force: true });
 
-spawn('npx', ['next', 'dev', '-p', port], {
+// Next's own entry point, run by this same Node, rather than `npx next`. On Windows
+// `npx` is `npx.cmd`, which `spawn` cannot find without a shell (ENOENT), and since
+// Node 20.12 will not run without one at all. Going through Node needs neither.
+const nextBin = createRequire(import.meta.url).resolve('next/dist/bin/next');
+
+spawn(process.execPath, [nextBin, 'dev', '-p', port], {
   stdio: 'inherit',
   env: {
     ...process.env,

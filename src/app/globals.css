@@ -426,7 +426,7 @@
   fill: var(--color-brand-600);
 }
 
-/* Set by the component on popupopen — Leaflet flags nothing on the marker itself. */
+/* Set by the component on tooltipopen — Leaflet flags nothing on the marker itself. */
 .bs-pin.is-open .bs-pin-body {
   fill: var(--color-brand-700);
 }
@@ -453,6 +453,46 @@
   border: 1px solid var(--color-border-subtle);
   background: var(--color-surface);
   box-shadow: none;
+}
+
+/* Pin tooltip: the popup card's look. It is a link to the state's listings and stays
+   open while the pointer is over it, so the whole card is the click target. */
+.leaflet-tooltip.bs-tooltip {
+  padding: 0;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-float);
+  text-align: center;
+  line-height: 1.35;
+}
+
+.bs-tooltip-link {
+  display: block;
+  padding: 0.625rem 0.875rem;
+  border-radius: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.bs-tooltip-link > span {
+  display: block;
+}
+
+.bs-tooltip-cta {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-brand-600);
+}
+
+.bs-tooltip-link:hover .bs-tooltip-cta {
+  color: var(--color-brand-700);
+  text-decoration: underline;
+}
+
+.leaflet-tooltip-top.bs-tooltip::before {
+  border-top-color: var(--color-surface);
 }
 
 .bs-popup-city {

@@ -7,9 +7,9 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { hashPassword } from '@/server/security/password';
 import * as schema from './schema';
-import { auctions, files, jobApplications, jobs, listings, notificationPreferences, savedSearches, users, watchlistItems } from './schema';
+import { auctions, files, jobApplications, jobs, listingImages, listings, notificationPreferences, savedSearches, users, watchlistItems } from './schema';
 import { insertSeedData } from './seed-run';
-import { demoNoticeUrl } from './seed-data';
+import { PROPERTY_IMAGES, demoNoticeUrl } from './seed-data';
 
 /**
  * The database behind `npm run dev:demo`: an in-memory Postgres with the real migrations
@@ -78,6 +78,23 @@ async function addDemoStates(db: ReturnType<typeof drizzle<typeof schema>>): Pro
     isReauction: true,
     noticeUrl: demoNoticeUrl(at(5).referenceNo),
   });
+
+  // The seed gives each lot one photograph. These give the gallery every layout to show:
+  // 1 (lot 007, untouched), 2, 3, 4, exactly 5, and 9 behind "+N more" (lot 004).
+  const galleries: ReadonlyArray<readonly [index: number, count: number]> = [[3, 9], [7, 2], [8, 3], [9, 4], [10, 5]];
+  for (const [index, count] of galleries) {
+    const listingId = at(index).id;
+    const [cover] = await db.select({ url: listingImages.url, alt: listingImages.alt }).from(listingImages).where(eq(listingImages.listingId, listingId));
+    if (!cover) continue;
+    await db.insert(listingImages).values(
+      Array.from({ length: count - 1 }, (_, n) => ({
+        listingId,
+        url: PROPERTY_IMAGES[n % PROPERTY_IMAGES.length] ?? cover.url,
+        alt: `${cover.alt}, photograph ${n + 2}`,
+        position: n + 1,
+      })),
+    );
+  }
 
   if (!buyer) return;
   await db.insert(watchlistItems).values([3, 5, 8, 9].map((index) => ({ userId: buyer.id, listingId: at(index).id })));

@@ -29,7 +29,8 @@ export default async function MyApplicationsPage() {
         {applications.map(({ id, job, status, appliedAt }) => (
           <div key={id} className="flex flex-wrap items-center justify-between gap-3 p-card">
             <div>
-              <Link href={`/careers/${job.slug}`} className="font-semibold text-ink-900 hover:text-brand-600 hover:underline">
+              {/* `from` gives the job page a breadcrumb that leads back here. */}
+              <Link href={`/careers/${job.slug}?from=applications`} className="font-semibold text-ink-900 hover:text-brand-600 hover:underline">
                 {job.title}
               </Link>
               <p className="mt-1 text-sm text-ink-500">

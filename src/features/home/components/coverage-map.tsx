@@ -3,10 +3,13 @@
 import 'leaflet/dist/leaflet.css';
 
 import type { FeatureCollection } from 'geojson';
-import type { LatLngExpression, Layer, Map as LeafletMap } from 'leaflet';
+import type { LatLngExpression, Layer, Map as LeafletMap, Marker } from 'leaflet';
+import { useRouter } from 'next/navigation';
 import { type CSSProperties, useEffect, useMemo, useRef } from 'react';
 import { formatCount } from '@/lib/format';
-import type { StateFacet } from '@/domain/listing';
+import { type StateFacet, stateSlug } from '@/domain/listing';
+import { buildExploreHref } from '@/features/explore/lib/href';
+import { exploreQuerySchema } from '@/lib/validation/listing';
 import indiaStates from '../india-states.json';
 
 /**
@@ -46,10 +49,11 @@ const BRAND = '#1570ef'; // brand-600
 /**
  * India coverage map, drawn by Leaflet.
  *
- * The pins, their popups and their placement are the library's: Leaflet owns opening,
- * positioning, collision with the viewport edge, closing on outside click and on
- * Escape, and it re-projects everything when the container resizes. That is the whole
- * reason this replaced a hand-drawn SVG with hand-written popup state.
+ * The pins and their tooltip are the library's: Leaflet positions them and re-projects
+ * everything when the container resizes. Hovering or focusing a pin shows a card with
+ * its figure; a click on the pin or on the card opens the browse page filtered to that
+ * state. That is the whole
+ * reason this replaced a hand-drawn SVG with hand-written popover state.
  *
  * Deliberately no tile layer. The design calls for flat grey states on the page ground,
  * not a street map, so only the boundary GeoJSON is drawn. Which also means no tile
@@ -86,7 +90,7 @@ const BRAND = '#1570ef'; // brand-600
  * and swallow taps meant for it, which is exactly what happens at phone widths around
  * Delhi, where three states' pins sit inside 40px. That puts the target under the 44px
  * comfortable minimum, accepted here because the map is an illustration: the largest
- * states are repeated as text in the card beside it, and every pin's own popup carries
+ * states are repeated as text in the card beside it, and every pin's own tooltip carries
  * its figure.
  */
 const MIN_SEPARATION = 24;
@@ -104,7 +108,7 @@ function pinSvg(): string {
   </svg>`;
 }
 
-/** Goes into Leaflet's popup as a string, so the interpolations are escaped by hand. */
+/** Goes into Leaflet's tooltip as a string, so the interpolations are escaped by hand. */
 function escapeHtml(value: string): string {
   return value.replace(
     /[&<>"']/g,
@@ -112,9 +116,33 @@ function escapeHtml(value: string): string {
   );
 }
 
-function popupHtml(marker: MapMarker): string {
-  return `<p class="bs-popup-city">${escapeHtml(marker.name)}</p>
-    <p class="bs-popup-count"><strong>${escapeHtml(formatCount(marker.listings))}</strong> listings</p>`;
+/**
+ * The whole card is one link to the state's listings, so a reader who moves onto the
+ * tooltip to click it lands where the pin would have taken them. `tabindex="-1"`:
+ * the pin is already the keyboard stop for this state, and a second one inside a
+ * hover card would be unreachable anyway.
+ */
+function tooltipHtml(marker: MapMarker, href: string): string {
+  return `<a class="bs-tooltip-link" href="${escapeHtml(href)}" tabindex="-1">
+    <span class="bs-popup-city">${escapeHtml(marker.name)}</span>
+    <span class="bs-popup-count"><strong>${escapeHtml(formatCount(marker.listings))}</strong> listings</span>
+    <span class="bs-tooltip-cta">View listings &rarr;</span>
+  </a>`;
+}
+
+/**
+ * How long the tooltip outlives the pointer leaving the pin. Long enough to cross the
+ * few pixels between the pin and the card above it; short enough that sweeping across
+ * the map does not leave a trail of stale cards.
+ */
+const TOOLTIP_GRACE_MS = 200;
+
+/** Browse with every default applied, so the state is the only parameter written. */
+const UNFILTERED = exploreQuerySchema.parse({});
+
+/** The browse page, filtered to one state: where a pin leads. */
+function stateHref(marker: MapMarker): string {
+  return buildExploreHref(UNFILTERED, { state: stateSlug(marker.name) });
 }
 
 interface Placement {
@@ -180,6 +208,7 @@ export default function CoverageMap({ states }: { states: readonly StateFacet[] 
   const markers = useMemo(() => toMarkers(states), [states]);
   const covered = useMemo(() => new Set(markers.map((marker) => marker.name)), [markers]);
   const mapRef = useRef<LeafletMap | null>(null);
+  const router = useRouter();
 
   useEffect(() => {
     const container = containerRef.current;
@@ -226,7 +255,67 @@ export default function CoverageMap({ states }: { states: readonly StateFacet[] 
       const bounds = boundary.getBounds();
       const overlays: Layer[] = [];
 
+      // One tooltip shared by every pin, opened and closed by hand rather than bound to
+      // each marker. A bound tooltip closes the instant the pointer leaves the pin, so
+      // the reader can never reach it to click; this one waits out a short grace period
+      // and stays open while the pointer is over it.
+      const tooltip = L.tooltip({
+        className: 'bs-tooltip',
+        direction: 'top',
+        opacity: 1,
+        interactive: true,
+        // Unbound, so the icon's `tooltipAnchor` does not apply: lift it clear of the pin.
+        offset: [0, -PIN_SIZE[1]],
+      });
+      let activePin: Marker | null = null;
+      let closeTimer: ReturnType<typeof setTimeout> | undefined;
+      let tooltipWired = false;
+
+      const cancelClose = () => clearTimeout(closeTimer);
+      const closeTooltip = () => {
+        cancelClose();
+        activePin?.getElement()?.classList.remove('is-open');
+        activePin = null;
+        tooltip.close();
+      };
+      const scheduleClose = () => {
+        cancelClose();
+        closeTimer = setTimeout(closeTooltip, TOOLTIP_GRACE_MS);
+      };
+
+      // Plain clicks go through the router, so the page swaps without a full load;
+      // a modified click (new tab, new window) is left to the browser's own link.
+      const onTooltipClick = (event: MouseEvent) => {
+        const link = (event.target as Element).closest('a');
+        if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        router.push(link.getAttribute('href') ?? '/explore');
+      };
+
+      const openTooltip = (pin: Marker, marker: MapMarker, href: string) => {
+        cancelClose();
+        if (activePin === pin) return;
+        activePin?.getElement()?.classList.remove('is-open');
+        activePin = pin;
+        // Leaflet marks nothing on the marker for a tooltip, so the darker active pin
+        // is flagged here rather than derived in React state.
+        pin.getElement()?.classList.add('is-open');
+        tooltip.setLatLng(pin.getLatLng()).setContent(tooltipHtml(marker, href)).openOn(map);
+
+        // The container exists only after the first open, and Leaflet keeps it across
+        // closes, so its listeners are attached once.
+        const element = tooltip.getElement();
+        if (!tooltipWired && element) {
+          tooltipWired = true;
+          element.addEventListener('mouseenter', cancelClose);
+          element.addEventListener('mouseleave', scheduleClose);
+          element.addEventListener('click', onTooltipClick);
+        }
+      };
+
       const draw = () => {
+        // Positions are about to be recomputed; a card left open would point at nothing.
+        closeTooltip();
         map.fitBounds(bounds, { padding: FIT_PADDING, animate: false });
 
         for (const layer of overlays) layer.remove();
@@ -259,6 +348,7 @@ export default function CoverageMap({ states }: { states: readonly StateFacet[] 
           }
 
           const label = `${marker.name}: ${formatCount(marker.listings)} listings`;
+          const href = stateHref(marker);
 
           const pinMarker = L.marker(pinLatLng, {
             icon: L.divIcon({
@@ -267,21 +357,30 @@ export default function CoverageMap({ states }: { states: readonly StateFacet[] 
               iconSize: PIN_SIZE,
               // The tip, not the centre, sits on the point.
               iconAnchor: [PIN_SIZE[0] / 2, PIN_SIZE[1]],
-              popupAnchor: [0, -PIN_SIZE[1] + 2],
             }),
-            // Focusable and Enter-activated, which is what the old `<button>` gave us.
+            // Focusable and Enter-activated: Leaflet fires `click` on Enter. No `title`,
+            // which would stack the browser's own tooltip on top of ours.
             keyboard: true,
-            title: label,
-            alt: label,
             riseOnHover: true,
-          })
-            .addTo(map)
-            .bindPopup(popupHtml(marker), { className: 'bs-popup', closeButton: false, autoPan: false });
+          }).addTo(map);
 
-          // Leaflet marks nothing on the marker when its popup opens, so the darker
-          // active pin is flagged here rather than derived in React state.
-          pinMarker.on('popupopen', () => pinMarker.getElement()?.classList.add('is-open'));
-          pinMarker.on('popupclose', () => pinMarker.getElement()?.classList.remove('is-open'));
+          // The pin navigates, so it is announced as a link to the state's listings,
+          // not as Leaflet's default `role="button"`.
+          const element = pinMarker.getElement();
+          element?.setAttribute('role', 'link');
+          element?.setAttribute('aria-label', `${label}. View listings in ${marker.name}`);
+
+          pinMarker.on('click', () => router.push(href));
+          pinMarker.on('mouseover', () => {
+            openTooltip(pinMarker, marker, href);
+            // Warm the route on intent, so the click lands on a page already fetched.
+            router.prefetch(href);
+          });
+          pinMarker.on('mouseout', scheduleClose);
+          // Keyboard readers get the same card on focus; the figures are also in the
+          // pin's own label, so nothing is lost if it is dismissed.
+          element?.addEventListener('focus', () => openTooltip(pinMarker, marker, href));
+          element?.addEventListener('blur', scheduleClose);
 
           overlays.push(pinMarker);
         }
@@ -297,24 +396,19 @@ export default function CoverageMap({ states }: { states: readonly StateFacet[] 
       });
       observer.observe(container);
 
-      // Leaflet closes a popup when the map itself is clicked, and its Escape handling
-      // rides on the keyboard handler that is switched off above. Neither covers a
-      // click elsewhere on the page, which is the other half of what a reader expects
-      // of a popup — so both are wired at the document here.
-      const onPointerDown = (event: PointerEvent) => {
-        if (!container.contains(event.target as Node)) map.closePopup();
-      };
+      // Content that appears on hover or focus must be dismissible without moving
+      // either (WCAG 1.4.13). Leaflet's Escape handling rides on the keyboard handler
+      // switched off above, so it is wired at the document here.
       const onKeyDown = (event: KeyboardEvent) => {
-        if (event.key === 'Escape') map.closePopup();
+        if (event.key === 'Escape') closeTooltip();
       };
 
-      document.addEventListener('pointerdown', onPointerDown);
       document.addEventListener('keydown', onKeyDown);
 
       mapRef.current = map;
       teardown = () => {
         observer.disconnect();
-        document.removeEventListener('pointerdown', onPointerDown);
+        cancelClose();
         document.removeEventListener('keydown', onKeyDown);
       };
     })();
@@ -325,7 +419,7 @@ export default function CoverageMap({ states }: { states: readonly StateFacet[] 
       mapRef.current?.remove();
       mapRef.current = null;
     };
-  }, [markers, covered]);
+  }, [markers, covered, router]);
 
   return (
     <div

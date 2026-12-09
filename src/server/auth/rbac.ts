@@ -38,7 +38,9 @@ export const ROLE_LABEL: Record<Role, string> = {
  * auction desk and the notice PDF — personal and contact data that must not be
  * scrapable. It is granted to internal roles here; the product also sells it to
  * subscribers, which needs a subscription model this schema does not yet have. Until
- * that exists a buyer sees the locked state, which is the honest answer.
+ * paid plans are on sale, any signed-in buyer sees these fields too — decided in
+ * `canViewProtectedDetails` (listing-detail-service), not here, so switching
+ * `siteConfig.paidPlans` on takes it away again.
  */
 export type Permission =
   | 'listing:read_public'

@@ -24,7 +24,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
       </header>
       <div className="mx-auto grid max-w-7xl gap-block px-gutter py-block lg:grid-cols-[12rem_minmax(0,1fr)]">
-        <SectionNav section="admin" label="Admin" />
+        {/* Admin's own header is not sticky and scrolls away, so the nav sticks just
+            below the top of the window. */}
+        <SectionNav
+          section="admin"
+          label="Admin"
+          className="lg:top-[var(--spacing-gap)] lg:max-h-[calc(100dvh_-_2_*_var(--spacing-gap))]"
+        />
         <div className="min-w-0">{children}</div>
       </div>
     </div>

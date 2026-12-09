@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { ListingCard, ListingDetail, ListingSignal } from '@/domain/listing';
+import { siteConfig } from '@/lib/site-config';
 import { hasPermission } from '@/server/auth/rbac';
 import type { SessionContext } from '@/server/auth/session';
 import { findListingBySlug, findRedirectedSlug, findSimilarListings } from '@/server/repositories/listing-repository';
@@ -91,12 +92,27 @@ export function scoreListing(listing: ListingDetail, cityInventory: number): Lis
   return { value: Math.max(0, Math.min(100, Math.round(score))), signals };
 }
 
+/**
+ * Whether this viewer may see the borrower, full address, bank contact and notice.
+ *
+ * Internal roles hold `listing:view_protected` outright. While paid plans are not on sale
+ * (`siteConfig.paidPlans`), an account is the price: any signed-in user with ordinary
+ * read access sees the same fields, which is what the "Sign in to view" prompt promises.
+ * Signing out, or switching plans on, closes that again without a code change here.
+ * A signed-out visitor never qualifies, so the fields stay out of scrapers' reach.
+ */
+export function canViewProtectedDetails(session: SessionContext | null): boolean {
+  if (!session) return false;
+  if (hasPermission(session.user.role, 'listing:view_protected')) return true;
+  return !siteConfig.paidPlans && hasPermission(session.user.role, 'listing:read_public');
+}
+
 /** Load everything the detail page renders, or null when no such public listing exists. */
 export async function getListingDetail(
   slug: string,
   session: SessionContext | null,
 ): Promise<ListingDetailData | null> {
-  const canViewProtected = session ? hasPermission(session.user.role, 'listing:view_protected') : false;
+  const canViewProtected = canViewProtectedDetails(session);
 
   const listing = await findListingBySlug(slug, { canViewProtected });
   if (!listing) return null;
@@ -125,6 +141,6 @@ export function getRedirectedSlug(slug: string): Promise<string | null> {
  * page would have withheld.
  */
 export async function getPublicListing(slug: string, session: SessionContext | null): Promise<ListingDetail | null> {
-  const canViewProtected = session ? hasPermission(session.user.role, 'listing:view_protected') : false;
+  const canViewProtected = canViewProtectedDetails(session);
   return findListingBySlug(slug, { canViewProtected });
 }

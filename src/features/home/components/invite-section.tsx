@@ -105,7 +105,7 @@ export function InviteSection({ states, figures }: { states: StateFacet[]; figur
                 pin in every covered state, the sea is the one stretch no pin will land
                 on. Narrower than that the map is too small for any overlay to miss a
                 state, so the card drops below it instead. */}
-            {topStates.length > 0 ? (
+            {/* {topStates.length > 0 ? (
               <div className="mt-4 rounded-lg bg-surface p-3 shadow-lift lg:absolute lg:right-0 lg:bottom-[4%] lg:mt-0 lg:w-52">
                 <h3 className="text-2xs font-semibold tracking-wide text-ink-500 uppercase">Listings by state</h3>
                 <dl className="mt-2 space-y-1.5">
@@ -122,7 +122,7 @@ export function InviteSection({ states, figures }: { states: StateFacet[]; figur
                   </p>
                 ) : null}
               </div>
-            ) : null}
+            ) : null} */}
           </div>
         </div>
 

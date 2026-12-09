@@ -129,7 +129,7 @@ export const SEED_CATEGORIES: SeedCategory[] = [
   { slug: 'gold-auctions', name: 'Gold Auctions', assetType: 'gold', iconKey: 'gold', displayOrder: 6 },
 ];
 
-const PROPERTY_IMAGES = [
+export const PROPERTY_IMAGES = [
   'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=70',
   'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=70',
   'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=70',

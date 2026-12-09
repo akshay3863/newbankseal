@@ -1,26 +1,31 @@
-import type { Metadata } from 'next';
-import Link from 'next/link';
-import { Accordion } from '@/components/ui/accordion';
-import { Breadcrumb, type BreadcrumbItem } from '@/components/ui/breadcrumb';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Chip } from '@/components/ui/chip';
-import { Container } from '@/components/ui/container';
-import { SectionHeading } from '@/components/ui/section-heading';
-import { FAQ_SECTIONS } from '@/features/help/faqs';
-import { clientEnv } from '@/lib/env';
-import { breadcrumbList, JsonLd } from '@/lib/seo/structured-data';
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Accordion } from "@/components/ui/accordion";
+import { Breadcrumb, type BreadcrumbItem } from "@/components/ui/breadcrumb";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
+import { Container } from "@/components/ui/container";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { FAQ_SECTIONS } from "@/features/help/faqs";
+import { clientEnv } from "@/lib/env";
+import { breadcrumbList, JsonLd } from "@/lib/seo/structured-data";
+import { siteConfig } from "@/lib/site-config";
 
-const PATH = '/help/faq';
+const PATH = "/help/faq";
 
 export const metadata: Metadata = {
-  title: 'Frequently Asked Questions',
-  description:
-    'How bank auctions work in India: EMD, reserve prices, SARFAESI sales, possession, title checks and what a Bank Seal premium membership includes.',
+  title: "Frequently Asked Questions",
+  description: siteConfig.paidPlans
+    ? "How bank auctions work in India: EMD, reserve prices, SARFAESI sales, possession, title checks and what a Bank Seal premium membership includes."
+    : "How bank auctions work in India: EMD, reserve prices, SARFAESI sales, possession and title checks.",
   alternates: { canonical: PATH },
 };
 
-const BREADCRUMB: readonly BreadcrumbItem[] = [{ label: 'Home', href: '/' }, { label: 'FAQ' }];
+const BREADCRUMB: readonly BreadcrumbItem[] = [
+  { label: "Home", href: "/" },
+  { label: "FAQ" },
+];
 
 /**
  * FAQ.
@@ -40,16 +45,16 @@ export default function FaqPage() {
   const origin = clientEnv.NEXT_PUBLIC_APP_URL;
 
   const structuredData = {
-    '@context': 'https://schema.org',
-    '@graph': [
+    "@context": "https://schema.org",
+    "@graph": [
       {
-        '@type': 'FAQPage',
+        "@type": "FAQPage",
         url: `${origin}${PATH}`,
         mainEntity: FAQ_SECTIONS.flatMap((section) =>
           section.entries.map((entry) => ({
-            '@type': 'Question',
+            "@type": "Question",
             name: entry.question,
-            acceptedAnswer: { '@type': 'Answer', text: entry.answer },
+            acceptedAnswer: { "@type": "Answer", text: entry.answer },
           })),
         ),
       },
@@ -68,7 +73,11 @@ export default function FaqPage() {
           Frequently Asked <span className="text-brand-600">Questions</span>
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-body text-ink-500">
-          How bank auctions work, what to check before you bid, and what a premium membership gets you.
+          How bank auctions work and what to check before you bid
+          {siteConfig.paidPlans
+            ? ", and what a premium membership gets you"
+            : ""}
+          .
         </p>
       </header>
 
@@ -100,7 +109,11 @@ export default function FaqPage() {
               // topic chip scrolls the section into view.
               className="scroll-mt-24 lg:scroll-mt-32"
             >
-              <SectionHeading id={`${section.id}-heading`} lead={section.lead} highlight={section.highlight} />
+              <SectionHeading
+                id={`${section.id}-heading`}
+                lead={section.lead}
+                highlight={section.highlight}
+              />
               <Card className="px-card py-1">
                 <Accordion
                   items={section.entries.map((entry) => ({
@@ -114,23 +127,31 @@ export default function FaqPage() {
           ))}
 
           <p className="text-meta text-ink-500">
-            This page is general guidance about bank auctions in India, not legal advice about any one sale. The
-            bank’s auction notice is authoritative: where it differs from anything on Bank Seal, follow the notice.
+            This page is general guidance about bank auctions in India, not
+            legal advice about any one sale. The bank’s auction notice is
+            authoritative: where it differs from anything on Bank Seal, follow
+            the notice.
           </p>
 
           <Card className="flex flex-col gap-4 p-card sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-h5 font-bold text-ink-900">Ready to find your next asset?</h2>
+              <h2 className="text-h5 font-bold text-ink-900">
+                Ready to find your next asset?
+              </h2>
               <p className="mt-1 text-body text-ink-500">
-                Search bank auctions across India, or compare plans to unlock full notices and daily alerts.
+                {siteConfig.paidPlans
+                  ? "Search bank auctions across India, or compare plans to unlock full notices and daily alerts."
+                  : "Search bank auctions across India, or contact us if you have a question we haven’t answered here."}
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap gap-3">
               <Button asChild>
                 <Link href="/explore">Explore auctions</Link>
               </Button>
+              {/* Plans are offered only once they are on sale (`siteConfig.paidPlans`);
+                  until then the second way on is a question to us. */}
               <Button asChild variant="outline">
-                <Link href="/pricing">View plans</Link>
+                {siteConfig.paidPlans ? <Link href="/pricing">View plans</Link> : <Link href="/contact">Contact us</Link>}
               </Button>
             </div>
           </Card>
