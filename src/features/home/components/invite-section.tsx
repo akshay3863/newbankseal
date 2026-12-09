@@ -2,7 +2,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
-import { formatCount } from '@/lib/format';
 import { siteConfig } from '@/lib/site-config';
 import type { SiteFigures, StateFacet } from '@/domain/listing';
 import { IndiaMap } from './india-map';
@@ -16,13 +15,7 @@ import { StatsBand } from './stats-band';
  * each trying to paint a slice of the same image.
  */
 
-/** How many states the card beside the map names; the rest are still pinned. */
-const LISTED_STATES = 5;
-
 export function InviteSection({ states, figures }: { states: StateFacet[]; figures: SiteFigures }) {
-  const topStates = states.slice(0, LISTED_STATES);
-  const otherStates = states.length - topStates.length;
-
   return (
     <section className="relative isolate mt-section-lg overflow-hidden pb-section-lg" aria-labelledby="invite-heading">
       {/*
@@ -100,29 +93,6 @@ export function InviteSection({ states, figures }: { states: StateFacet[]; figur
 
           <div className="relative mx-auto w-full max-w-md lg:max-w-[34rem]">
             <IndiaMap states={states} />
-
-            {/* On a wide screen it floats lower right, over the Bay of Bengal: with a
-                pin in every covered state, the sea is the one stretch no pin will land
-                on. Narrower than that the map is too small for any overlay to miss a
-                state, so the card drops below it instead. */}
-            {/* {topStates.length > 0 ? (
-              <div className="mt-4 rounded-lg bg-surface p-3 shadow-lift lg:absolute lg:right-0 lg:bottom-[4%] lg:mt-0 lg:w-52">
-                <h3 className="text-2xs font-semibold tracking-wide text-ink-500 uppercase">Listings by state</h3>
-                <dl className="mt-2 space-y-1.5">
-                  {topStates.map((state) => (
-                    <div key={state.name} className="flex items-baseline justify-between gap-3 text-xs">
-                      <dt className="truncate text-ink-700">{state.name}</dt>
-                      <dd className="shrink-0 tabular-nums text-ink-400">{formatCount(state.listingCount)}</dd>
-                    </div>
-                  ))}
-                </dl>
-                {otherStates > 0 ? (
-                  <p className="mt-2 border-t border-border-subtle pt-2 text-2xs text-ink-400">
-                    + {otherStates} more {otherStates === 1 ? 'state' : 'states'} on the map
-                  </p>
-                ) : null}
-              </div>
-            ) : null} */}
           </div>
         </div>
 

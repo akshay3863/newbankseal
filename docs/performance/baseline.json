@@ -1,0 +1,715 @@
+{
+  "meta": {
+    "measuredAt": "2026-12-09T18:14:29.431Z",
+    "target": "local production build (next start)",
+    "commit": "de7c9b0",
+    "runs": 5,
+    "browser": "Chrome 158.0.8127.108",
+    "profiles": {
+      "desktop": {
+        "network": {
+          "latency": 40,
+          "downloadThroughput": 1310720,
+          "uploadThroughput": 1310720
+        },
+        "cpuSlowdown": 1
+      },
+      "mobile": {
+        "network": {
+          "latency": 150,
+          "downloadThroughput": 209715,
+          "uploadThroughput": 86400
+        },
+        "cpuSlowdown": 4
+      }
+    }
+  },
+  "results": [
+    {
+      "screen": "Home",
+      "path": "/",
+      "profile": "desktop",
+      "cold": {
+        "ttfb": 168,
+        "fcp": 552,
+        "lcp": 588,
+        "cls": 0,
+        "domContentLoaded": 548,
+        "load": 872,
+        "fullyLoaded": 1229,
+        "requests": 49,
+        "cacheHits": 1,
+        "bytes": 671944,
+        "byType": {
+          "document": {
+            "requests": 1,
+            "bytes": 111109
+          },
+          "fetch": {
+            "requests": 5,
+            "bytes": 4783
+          },
+          "font": {
+            "requests": 3,
+            "bytes": 106997
+          },
+          "image": {
+            "requests": 19,
+            "bytes": 140561
+          },
+          "other": {
+            "requests": 1,
+            "bytes": 6107
+          },
+          "script": {
+            "requests": 18,
+            "bytes": 281920
+          },
+          "stylesheet": {
+            "requests": 2,
+            "bytes": 20467
+          }
+        }
+      },
+      "warm": {
+        "ttfb": 173,
+        "fcp": 352,
+        "lcp": 352,
+        "cls": 0,
+        "domContentLoaded": 491,
+        "load": 548,
+        "fullyLoaded": 931,
+        "requests": 6,
+        "cacheHits": 44,
+        "bytes": 115619,
+        "byType": {
+          "document": {
+            "requests": 1,
+            "bytes": 110836
+          },
+          "fetch": {
+            "requests": 5,
+            "bytes": 4783
+          }
+        }
+      }
+    },
+    {
+      "screen": "Explore (search results)",
+      "path": "/explore",
+      "profile": "desktop",
+      "cold": {
+        "ttfb": 188,
+        "fcp": 488,
+        "lcp": 488,
+        "cls": 0.001,
+        "domContentLoaded": 514,
+        "load": 672,
+        "fullyLoaded": 869,
+        "requests": 42,
+        "cacheHits": 0,
+        "bytes": 409671,
+        "byType": {
+          "document": {
+            "requests": 1,
+            "bytes": 61406
+          },
+          "fetch": {
+            "requests": 9,
+            "bytes": 8731
+          },
+          "font": {
+            "requests": 3,
+            "bytes": 106997
+          },
+          "image": {
+            "requests": 15,
+            "bytes": 35281
+          },
+          "other": {
+            "requests": 1,
+            "bytes": 6107
+          },
+          "script": {
+            "requests": 12,
+            "bytes": 174248
+          },
+          "stylesheet": {
+            "requests": 1,
+            "bytes": 16901
+          }
+        }
+      },
+      "warm": {
+        "ttfb": 170,
+        "fcp": 364,
+        "lcp": 364,
+        "cls": 0.001,
+        "domContentLoaded": 369,
+        "load": 452,
+        "fullyLoaded": 677,
+        "requests": 10,
+        "cacheHits": 32,
+        "bytes": 69991,
+        "byType": {
+          "document": {
+            "requests": 1,
+            "bytes": 61260
+          },
+          "fetch": {
+            "requests": 9,
+            "bytes": 8731
+          }
+        }
+      }
+    },
+    {
+      "screen": "Listing detail",
+      "path": "/listings/4-bhk-flat-in-kukatpally-hyderabad-063",
+      "profile": "desktop",
+      "cold": {
+        "ttfb": 290,
+        "fcp": 668,
+        "lcp": 688,
+        "cls": 0,
+        "domContentLoaded": 696,
+        "load": 825,
+        "fullyLoaded": 913,
+        "requests": 31,
+        "cacheHits": 0,
+        "bytes": 447028,
+        "byType": {
+          "document": {
+            "requests": 1,
+            "bytes": 52293
+          },
+          "fetch": {
+            "requests": 8,
+            "bytes": 7651
+          },
+          "font": {
+            "requests": 4,
+            "bytes": 144932
+          },
+          "image": {
+            "requests": 3,
+            "bytes": 66045
+          },
+          "other": {
+            "requests": 1,
+            "bytes": 6107
+          },
+          "script": {
+            "requests": 13,
+            "bytes": 153099
+          },
+          "stylesheet": {
+            "requests": 1,
+            "bytes": 16901
+          }
+        }
+      },
+      "warm": {
+        "ttfb": 292,
+        "fcp": 508,
+        "lcp": 508,
+        "cls": 0,
+        "domContentLoaded": 498,
+        "load": 635,
+        "fullyLoaded": 830,
+        "requests": 9,
+        "cacheHits": 22,
+        "bytes": 59715,
+        "byType": {
+          "document": {
+            "requests": 1,
+            "bytes": 52064
+          },
+          "fetch": {
+            "requests": 8,
+            "bytes": 7651
+          }
+        }
+      }
+    },
+    {
+      "screen": "Bank page",
+      "path": "/banks/state-bank-of-india",
+      "profile": "desktop",
+      "cold": {
+        "ttfb": 235,
+        "fcp": 516,
+        "lcp": 516,
+        "cls": 0,
+        "domContentLoaded": 535,
+        "load": 784,
+        "fullyLoaded": 882,
+        "requests": 35,
+        "cacheHits": 0,
+        "bytes": 394542,
+        "byType": {
+          "document": {
+            "requests": 1,
+            "bytes": 54534
+          },
+          "fetch": {
+            "requests": 9,
+            "bytes": 8682
+          },
+          "font": {
+            "requests": 4,
+            "bytes": 146000
+          },
+          "image": {
+            "requests": 8,
+            "bytes": 21365
+          },
+          "other": {
+            "requests": 1,
+            "bytes": 6107
+          },
+          "script": {
+            "requests": 11,
+            "bytes": 140953
+          },
+          "stylesheet": {
+            "requests": 1,
+            "bytes": 16901
+          }
+        }
+      },
+      "warm": {
+        "ttfb": 235,
+        "fcp": 396,
+        "lcp": 396,
+        "cls": 0,
+        "domContentLoaded": 393,
+        "load": 479,
+        "fullyLoaded": 731,
+        "requests": 10,
+        "cacheHits": 25,
+        "bytes": 62973,
+        "byType": {
+          "document": {
+            "requests": 1,
+            "bytes": 54291
+          },
+          "fetch": {
+            "requests": 9,
+            "bytes": 8682
+          }
+        }
+      }
+    },
+    {
+      "screen": "Sign in",
+      "path": "/sign-in",
+      "profile": "desktop",
+      "cold": {
+        "ttfb": 47,
+        "fcp": 396,
+        "lcp": 396,
+        "cls": 0,
+        "domContentLoaded": 376,
+        "load": 513,
+        "fullyLoaded": 614,
+        "requests": 29,
+        "cacheHits": 0,
+        "bytes": 376410,
+        "byType": {
+          "document": {
+            "requests": 1,
+            "bytes": 27525
+          },
+          "fetch": {
+            "requests": 3,
+            "bytes": 2854
+          },
+          "font": {
+            "requests": 2,
+            "bytes": 67950
+          },
+          "image": {
+            "requests": 3,
+            "bytes": 27919
+          },
+          "other": {
+            "requests": 1,
+            "bytes": 6107
+          },
+          "script": {
+            "requests": 18,
+            "bytes": 227154
+          },
+          "stylesheet": {
+            "requests": 1,
+            "bytes": 16901
+          }
+        }
+      },
+      "warm": {
+        "ttfb": 43,
+        "fcp": 196,
+        "lcp": 196,
+        "cls": 0,
+        "domContentLoaded": 158,
+        "load": 276,
+        "fullyLoaded": 373,
+        "requests": 4,
+        "cacheHits": 25,
+        "bytes": 30149,
+        "byType": {
+          "document": {
+            "requests": 1,
+            "bytes": 27295
+          },
+          "fetch": {
+            "requests": 3,
+            "bytes": 2854
+          }
+        }
+      }
+    },
+    {
+      "screen": "Home",
+      "path": "/",
+      "profile": "mobile",
+      "cold": {
+        "ttfb": 153,
+        "fcp": 3144,
+        "lcp": 3296,
+        "cls": 0,
+        "domContentLoaded": 7106,
+        "load": 7144,
+        "fullyLoaded": 7144,
+        "requests": 24,
+        "cacheHits": 0,
+        "bytes": 554259,
+        "byType": {
+          "document": {
+            "requests": 1,
+            "bytes": 111081
+          },
+          "font": {
+            "requests": 3,
+            "bytes": 106997
+          },
+          "image": {
+            "requests": 3,
+            "bytes": 128505
+          },
+          "other": {
+            "requests": 1,
+            "bytes": 0
+          },
+          "script": {
+            "requests": 15,
+            "bytes": 190775
+          },
+          "stylesheet": {
+            "requests": 1,
+            "bytes": 16901
+          }
+        }
+      },
+      "warm": {
+        "ttfb": 154,
+        "fcp": 820,
+        "lcp": 1120,
+        "cls": 0,
+        "domContentLoaded": 4975,
+        "load": 5016,
+        "fullyLoaded": 5016,
+        "requests": 2,
+        "cacheHits": 22,
+        "bytes": 110900,
+        "byType": {
+          "document": {
+            "requests": 1,
+            "bytes": 110900
+          },
+          "other": {
+            "requests": 1,
+            "bytes": 0
+          }
+        }
+      }
+    },
+    {
+      "screen": "Explore (search results)",
+      "path": "/explore",
+      "profile": "mobile",
+      "cold": {
+        "ttfb": 153,
+        "fcp": 2380,
+        "lcp": 2380,
+        "cls": 0,
+        "domContentLoaded": 5214,
+        "load": 5222,
+        "fullyLoaded": 5222,
+        "requests": 23,
+        "cacheHits": 0,
+        "bytes": 374794,
+        "byType": {
+          "document": {
+            "requests": 1,
+            "bytes": 61404
+          },
+          "fetch": {
+            "requests": 0,
+            "bytes": 0
+          },
+          "font": {
+            "requests": 3,
+            "bytes": 106997
+          },
+          "image": {
+            "requests": 5,
+            "bytes": 15244
+          },
+          "other": {
+            "requests": 1,
+            "bytes": 0
+          },
+          "script": {
+            "requests": 12,
+            "bytes": 174248
+          },
+          "stylesheet": {
+            "requests": 1,
+            "bytes": 16901
+          }
+        }
+      },
+      "warm": {
+        "ttfb": 336,
+        "fcp": 1060,
+        "lcp": 1060,
+        "cls": 0,
+        "domContentLoaded": 3261,
+        "load": 3316,
+        "fullyLoaded": 3372,
+        "requests": 2,
+        "cacheHits": 21,
+        "bytes": 61216,
+        "byType": {
+          "document": {
+            "requests": 1,
+            "bytes": 61216
+          },
+          "other": {
+            "requests": 1,
+            "bytes": 0
+          }
+        }
+      }
+    },
+    {
+      "screen": "Listing detail",
+      "path": "/listings/4-bhk-flat-in-kukatpally-hyderabad-063",
+      "profile": "mobile",
+      "cold": {
+        "ttfb": 259,
+        "fcp": 2404,
+        "lcp": 2520,
+        "cls": 0,
+        "domContentLoaded": 4337,
+        "load": 4354,
+        "fullyLoaded": 4354,
+        "requests": 23,
+        "cacheHits": 0,
+        "bytes": 435477,
+        "byType": {
+          "document": {
+            "requests": 1,
+            "bytes": 52288
+          },
+          "fetch": {
+            "requests": 0,
+            "bytes": 0
+          },
+          "font": {
+            "requests": 4,
+            "bytes": 144932
+          },
+          "image": {
+            "requests": 3,
+            "bytes": 68208
+          },
+          "other": {
+            "requests": 1,
+            "bytes": 0
+          },
+          "script": {
+            "requests": 13,
+            "bytes": 153099
+          },
+          "stylesheet": {
+            "requests": 1,
+            "bytes": 16901
+          }
+        }
+      },
+      "warm": {
+        "ttfb": 503,
+        "fcp": 980,
+        "lcp": 1752,
+        "cls": 0,
+        "domContentLoaded": 3767,
+        "load": 3793,
+        "fullyLoaded": 3793,
+        "requests": 2,
+        "cacheHits": 21,
+        "bytes": 52071,
+        "byType": {
+          "document": {
+            "requests": 1,
+            "bytes": 52071
+          },
+          "other": {
+            "requests": 1,
+            "bytes": 0
+          }
+        }
+      }
+    },
+    {
+      "screen": "Bank page",
+      "path": "/banks/state-bank-of-india",
+      "profile": "mobile",
+      "cold": {
+        "ttfb": 197,
+        "fcp": 2296,
+        "lcp": 2296,
+        "cls": 0,
+        "domContentLoaded": 3503,
+        "load": 3567,
+        "fullyLoaded": 3567,
+        "requests": 24,
+        "cacheHits": 0,
+        "bytes": 378111,
+        "byType": {
+          "document": {
+            "requests": 1,
+            "bytes": 54508
+          },
+          "fetch": {
+            "requests": 4,
+            "bytes": 3841
+          },
+          "font": {
+            "requests": 4,
+            "bytes": 146000
+          },
+          "image": {
+            "requests": 2,
+            "bytes": 9864
+          },
+          "other": {
+            "requests": 1,
+            "bytes": 6107
+          },
+          "script": {
+            "requests": 11,
+            "bytes": 140953
+          },
+          "stylesheet": {
+            "requests": 1,
+            "bytes": 16901
+          }
+        }
+      },
+      "warm": {
+        "ttfb": 220,
+        "fcp": 1116,
+        "lcp": 1116,
+        "cls": 0,
+        "domContentLoaded": 2429,
+        "load": 2874,
+        "fullyLoaded": 2874,
+        "requests": 2,
+        "cacheHits": 18,
+        "bytes": 54250,
+        "byType": {
+          "document": {
+            "requests": 1,
+            "bytes": 54250
+          },
+          "other": {
+            "requests": 1,
+            "bytes": 0
+          }
+        }
+      }
+    },
+    {
+      "screen": "Sign in",
+      "path": "/sign-in",
+      "profile": "mobile",
+      "cold": {
+        "ttfb": 153,
+        "fcp": 1312,
+        "lcp": 1312,
+        "cls": 0,
+        "domContentLoaded": 1379,
+        "load": 2904,
+        "fullyLoaded": 3187,
+        "requests": 25,
+        "cacheHits": 0,
+        "bytes": 355093,
+        "byType": {
+          "document": {
+            "requests": 1,
+            "bytes": 27511
+          },
+          "fetch": {
+            "requests": 0,
+            "bytes": 0
+          },
+          "font": {
+            "requests": 2,
+            "bytes": 67950
+          },
+          "image": {
+            "requests": 2,
+            "bytes": 15571
+          },
+          "other": {
+            "requests": 1,
+            "bytes": 0
+          },
+          "script": {
+            "requests": 18,
+            "bytes": 227154
+          },
+          "stylesheet": {
+            "requests": 1,
+            "bytes": 16901
+          }
+        }
+      },
+      "warm": {
+        "ttfb": 153,
+        "fcp": 744,
+        "lcp": 868,
+        "cls": 0,
+        "domContentLoaded": 2265,
+        "load": 2287,
+        "fullyLoaded": 2287,
+        "requests": 2,
+        "cacheHits": 23,
+        "bytes": 27274,
+        "byType": {
+          "document": {
+            "requests": 1,
+            "bytes": 27274
+          },
+          "other": {
+            "requests": 1,
+            "bytes": 0
+          }
+        }
+      }
+    }
+  ]
+}

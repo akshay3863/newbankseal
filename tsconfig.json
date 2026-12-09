@@ -39,7 +39,8 @@
     ".next-verify/types/**/*.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts",
-    ".next-demo/types/**/*.ts"
+    ".next-demo/types/**/*.ts",
+    ".next-perf/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

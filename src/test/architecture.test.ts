@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { siteConfig } from '@/lib/site-config';
+import nextConfig from '../../next.config';
 
 /**
  * Architecture guards for the CLAUDE.md non-negotiables that a type checker cannot see.
@@ -115,5 +116,40 @@ describe('auth pages', () => {
 
     expect(routes.length).toBeGreaterThan(0);
     expect(routes.filter((route) => !isChromeless(route))).toEqual([]);
+  });
+});
+
+describe('browser caching', () => {
+  type HeaderRule = { source: string; headers: { key: string; value: string }[] };
+  const cacheControl = (rule: HeaderRule) => rule.headers.find((header) => header.key.toLowerCase() === 'cache-control')?.value;
+
+  // Only the two pattern shapes the config uses: `/a/b` and `/a/:path*`.
+  const matches = (source: string, url: string) =>
+    source.endsWith('/:path*') ? url.startsWith(`${source.slice(0, -'/:path*'.length)}/`) : url === source;
+
+  it('never caches pages that show personal data or carry a token', async () => {
+    const rules = ((await nextConfig.headers?.()) ?? []) as HeaderRule[];
+    const noStore = rules.filter((rule) => cacheControl(rule)?.includes('no-store')).map((rule) => rule.source);
+
+    // Derived from the files, so a new page in one of these areas cannot be left out.
+    const urls = ['app/(app)', 'app/(auth)', 'app/admin', 'app/unsubscribe']
+      .flatMap((dir) => filesUnder(dir, (path) => path.endsWith('/page.tsx')))
+      .map((path) => path.replace(/^app/, '').replace(/\/\([^/]+\)/g, '').replace(/\/page\.tsx$/, '').replace(/\[[^\]]+\]/g, 'x'));
+
+    expect(urls.length).toBeGreaterThan(0);
+    expect(urls.filter((url) => !noStore.some((source) => matches(source, url)))).toEqual([]);
+    expect(noStore).toContain('/api/:path*');
+  });
+
+  it('leaves page HTML to Next, which marks it no-store', async () => {
+    // Next writes its own no-store only when nothing has set Cache-Control first. A
+    // value on the catch-all rule would make every page, nonce and signed-in header
+    // included, cacheable.
+    const rules = ((await nextConfig.headers?.()) ?? []) as HeaderRule[];
+    expect(rules.filter((rule) => rule.source === '/:path*' && cacheControl(rule))).toEqual([]);
+  });
+
+  it('sends a private file as no-store', () => {
+    expect(source('app/files/[id]/route.ts')).toMatch(/isPrivate \? 'private, no-store'/);
   });
 });

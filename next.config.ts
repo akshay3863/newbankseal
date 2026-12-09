@@ -29,6 +29,47 @@ const securityHeaders = [
 ];
 
 /**
+ * Browser caching policy.
+ *
+ * What is cached, and for how long:
+ *  - `/_next/static/*` — content-hashed build output. Next itself sends
+ *    `public, max-age=31536000, immutable`, and overrides anything set here.
+ *  - `/files/<id>` — a public upload never changes (a new upload gets a new id), so its
+ *    route sends `immutable`; a private one (a CV) sends `private, no-store`.
+ *  - `/images/*` from `public/` — below. The names are not content-hashed, so the TTL is
+ *    a day rather than a year: a replaced logo shows within a day, while the stale copy
+ *    is still served instantly as the new one loads.
+ *
+ * What is never cached:
+ *  - Page HTML. Every page carries a per-request CSP nonce, and the site header shows who
+ *    is signed in, so no page is the same for two requests. Next marks dynamic pages
+ *    `private, no-store`, but only when nothing else has set `Cache-Control`
+ *    (`send-payload.js`), so a header added here for `/:path*` would quietly make every
+ *    page cacheable. `npm test` stops that.
+ *  - The pages in `SENSITIVE_PAGES`: they are stated explicitly instead of trusting that
+ *    default, because they show personal data or carry one-time tokens in the URL.
+ *    `no-store` also keeps them out of the back/forward cache, so pressing Back after
+ *    signing out on a shared computer does not show the account again.
+ *  - `/api/*`, which is per-user. `defineRoute` sends the same header on every response.
+ */
+export const NO_STORE = 'private, no-store, no-cache, max-age=0, must-revalidate';
+
+export const SENSITIVE_PAGES = [
+  '/account',
+  '/account/:path*',
+  '/admin',
+  '/admin/:path*',
+  '/sign-in',
+  '/sign-up',
+  '/forgot-password',
+  '/reset-password',
+  '/verify-email',
+  '/unsubscribe',
+] as const;
+
+const PUBLIC_IMAGE_CACHE = 'public, max-age=86400, stale-while-revalidate=604800';
+
+/**
  * Our Cloudinary cloud name, from `cloudinary://<key>:<secret>@<cloud>`. Only the name is
  * read. Inlined rather than imported from `src/lib/cloudinary-url.ts` because this file
  * is loaded as ESM before the app's module resolution exists.
@@ -96,12 +137,12 @@ const nextConfig: NextConfig = {
 
   async headers() {
     return [
+      // Never add Cache-Control to this rule: see the caching policy above.
       { source: '/:path*', headers: securityHeaders },
-      // API responses must never be cached by shared caches.
-      {
-        source: '/api/:path*',
-        headers: [{ key: 'Cache-Control', value: 'no-store, no-cache, must-revalidate, private' }],
-      },
+      // API responses are per-user: never cached, by the browser or a shared cache.
+      { source: '/api/:path*', headers: [{ key: 'Cache-Control', value: NO_STORE }] },
+      ...SENSITIVE_PAGES.map((source) => ({ source, headers: [{ key: 'Cache-Control', value: NO_STORE }] })),
+      { source: '/images/:path*', headers: [{ key: 'Cache-Control', value: PUBLIC_IMAGE_CACHE }] },
     ];
   },
 };

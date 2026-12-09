@@ -126,8 +126,17 @@ export async function middleware(request: NextRequest) {
   // --- 3. CSRF cookie --------------------------------------------------------
   // Also replaces one signed with another key, left from before CSRF_SECRET changed or by
   // another site on localhost. Every form would fail until it expired.
+  //
+  // Not on `/files/`: a public upload is sent `public, immutable`, and a shared cache that
+  // stored one along with its Set-Cookie would hand the same token to everyone after.
+  // Nothing under `/files/` takes a form, so it has no use for one.
   const secret = process.env.CSRF_SECRET;
-  if (secret && secret.length >= 32 && !(await isValidCsrfToken(secret, request.cookies.get(CSRF_COOKIE)?.value))) {
+  if (
+    secret &&
+    secret.length >= 32 &&
+    !request.nextUrl.pathname.startsWith('/files/') &&
+    !(await isValidCsrfToken(secret, request.cookies.get(CSRF_COOKIE)?.value))
+  ) {
     response.cookies.set(CSRF_COOKIE, await issueCsrfToken(secret), {
       // Readable by our own script so it can populate the x-csrf-token header.
       // Carries no authority by itself.
