@@ -15,6 +15,7 @@ import {
   type SignUpInput,
 } from '@/lib/validation/auth';
 import { replacePassword } from '@/server/auth/credentials';
+import type { Role } from '@/server/auth/rbac';
 import { createSession, type SessionContext } from '@/server/auth/session';
 import { ALGO_VERSION, burnEquivalentWork, hashPassword, needsRehash, verifyPassword } from '@/server/security/password';
 import { checkRateLimit, RATE_LIMITS, resetRateLimit } from '@/server/security/rate-limit';
@@ -40,7 +41,7 @@ const ACCOUNT_LOCK_DURATION_MS = 30 * 60_000;
 export interface AuthResult {
   userId: string;
   fullName: string;
-  role: string;
+  role: Role;
 }
 
 export async function registerUser(input: SignUpInput, context: RequestContext): Promise<AuthResult> {

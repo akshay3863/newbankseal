@@ -1,5 +1,6 @@
 import { selectDisplayAuction, type AuctionEvent, type AuctionStatus } from '@/domain/auction';
 import type { AssetType, PossessionType, SaleType } from '@/domain/listing';
+import { ASSET_PROFILES, type ListingAttributes } from '@/domain/listing-attributes';
 import type { ListingStatus } from '@/domain/listing-status';
 
 /**
@@ -92,6 +93,46 @@ export function findPublishBlockers(
   return blockers;
 }
 
+/**
+ * What a listing can go live without, but should not: each leaves a section of the
+ * public page empty. Shown beside the publish blockers as a checklist; never enforced,
+ * because the bank's notice does not always give these.
+ */
+export type ListingGap = 'images' | 'location' | 'locality' | 'pincode' | 'area' | 'details' | 'borrower';
+
+/** Label, and the id of the section of the edit page that fills it. */
+export const LISTING_GAP: Record<ListingGap, { label: string; section: string }> = {
+  images: { label: 'Add photographs. The page shows no gallery without them.', section: 'listing-images' },
+  location: { label: 'Pick the location on the map. The page shows no map without it.', section: 'listing-location' },
+  locality: { label: 'Give the locality.', section: 'listing-address' },
+  pincode: { label: 'Give the PIN code.', section: 'listing-address' },
+  area: { label: 'Give the area as the notice quotes it.', section: 'listing-address' },
+  details: { label: 'Fill in the asset details.', section: 'listing-details' },
+  borrower: { label: "Give the borrower's name from the notice.", section: 'listing-address' },
+};
+
+export function findListingGaps(listing: {
+  assetType: AssetType;
+  imageCount: number;
+  latitude: number | null;
+  locality: string | null;
+  pincode: string | null;
+  areaValue: number | null;
+  attributes: ListingAttributes;
+  borrowerName: string | null;
+}): ListingGap[] {
+  const profile = ASSET_PROFILES[listing.assetType];
+  const gaps: ListingGap[] = [];
+  if (listing.imageCount === 0) gaps.push('images');
+  if (listing.latitude === null) gaps.push('location');
+  if (!listing.locality) gaps.push('locality');
+  if (!listing.pincode) gaps.push('pincode');
+  if (profile.usesArea && listing.areaValue === null) gaps.push('area');
+  if (profile.fields.some((field) => listing.attributes[field.key] === undefined)) gaps.push('details');
+  if (!listing.borrowerName) gaps.push('borrower');
+  return gaps;
+}
+
 /** Everything the edit form needs. */
 export interface AdminListingDetail {
   id: string;
@@ -110,6 +151,8 @@ export interface AdminListingDetail {
   possessionType: PossessionType;
   categoryId: string | null;
   bankId: string;
+  /** One of `bankId`'s branches, or null when the notice names none. */
+  branchId: string | null;
   cityId: string;
   cityName: string;
   state: string;
@@ -122,6 +165,11 @@ export interface AdminListingDetail {
   /** Personal data. Shown to the admin, never logged, never in an audit row. */
   borrowerName: string | null;
   isFeatured: boolean;
+  /** As stored, already rounded to locality precision. */
+  latitude: number | null;
+  longitude: number | null;
+  /** Only the keys that fit `assetType` (`readListingAttributes`). */
+  attributes: ListingAttributes;
 
   /** Oldest first — the order they happened. */
   auctions: AdminAuctionEvent[];
@@ -129,6 +177,8 @@ export interface AdminListingDetail {
   displayAuctionId: string | null;
   images: AdminListingImage[];
   publishBlockers: PublishBlocker[];
+  /** Recommended, not required: see `ListingGap`. */
+  gaps: ListingGap[];
 
   createdAt: string;
   updatedAt: string;

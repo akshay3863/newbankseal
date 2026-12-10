@@ -234,7 +234,7 @@ describe('/api/me/notification-preferences', () => {
   it('defaults every optional email to off, then persists a change', async () => {
     state.session = sessionFor(IDS.userB);
     const initial = await read(await preferencesRoute.GET(get('/api/me/notification-preferences')));
-    expect(initial.body?.data).toEqual({ auctionReminders: false, savedSearchDigests: false, updatedAt: null });
+    expect(initial.body?.data).toEqual({ auctionReminders: false, savedSearchDigests: false, announcements: false, updatedAt: null });
 
     const updated = await read(
       await preferencesRoute.PATCH(await send('PATCH', '/api/me/notification-preferences', { auctionReminders: true })),

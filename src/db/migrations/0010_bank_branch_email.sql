@@ -1,0 +1,1 @@
+ALTER TABLE "bank_branches" ADD COLUMN "email" varchar(320);

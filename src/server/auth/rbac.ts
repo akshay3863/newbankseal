@@ -75,10 +75,14 @@ export type Permission =
   | 'notification_pref:manage'
   /** Delivery logs and template previews in the admin. */
   | 'notification:read_any'
+  /** Email and browser notifications to many users at once. */
+  | 'notification:send'
   /** Articles and jobs, and the files in them. */
   | 'content:manage'
   /** Read people's job applications and CVs, and answer them. */
   | 'application:manage'
+  /** Visitor analytics read from Google Analytics. Aggregates only, never a person. */
+  | 'analytics:read'
   | 'job:apply';
 
 const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
@@ -135,8 +139,10 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'saved_search:manage',
     'notification_pref:manage',
     'notification:read_any',
+    'notification:send',
     'content:manage',
     'application:manage',
+    'analytics:read',
     'job:apply',
   ],
 };

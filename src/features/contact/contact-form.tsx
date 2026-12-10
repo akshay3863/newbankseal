@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { FormAlert } from '@/components/ui/form-alert';
 import { Input, Textarea } from '@/components/ui/input';
+import { track } from '@/lib/analytics';
 import { text, useApiRequest } from '@/lib/use-api-request';
 import { contactSchema } from '@/lib/validation/content';
 
@@ -16,7 +17,10 @@ export function ContactForm({ profile }: { profile: { fullName: string; email: s
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const body = { fullName: text(form, 'fullName'), email: text(form, 'email'), phone: text(form, 'phone') ?? '', message: text(form, 'message') };
-    if (await send('/api/contact', { body, schema: contactSchema })) setDone(true);
+    if (await send('/api/contact', { body, schema: contactSchema })) {
+      track('contact_submit');
+      setDone(true);
+    }
   }
 
   if (done) {

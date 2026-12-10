@@ -82,6 +82,7 @@ export function SignInToView({ returnTo }: { returnTo: string }) {
   return (
     <Link
       href={`/sign-in?next=${encodeURIComponent(returnTo)}`}
+      data-track="unlock_prompt_click"
       className="inline-flex h-control shrink-0 items-center gap-1.5 rounded-btn bg-brand-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-brand-700"
     >
       Sign in to view

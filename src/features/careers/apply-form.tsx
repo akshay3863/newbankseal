@@ -10,6 +10,7 @@ import { FileField } from '@/components/ui/file-field';
 import { Input, Textarea } from '@/components/ui/input';
 import { APPLICATION_STATUS_LABEL, type FileLink } from '@/domain/job';
 import { PDF_TYPE } from '@/lib/file-types';
+import { track } from '@/lib/analytics';
 import { text, useApiRequest } from '@/lib/use-api-request';
 import { applySchema } from '@/lib/validation/content';
 
@@ -42,6 +43,7 @@ export function ApplyForm({ slug, jobTitle, profile }: { slug: string; jobTitle:
       resumeId: resume?.id ?? '',
     };
     if (await send(`/api/jobs/${slug}/apply`, { body, schema: applySchema })) {
+      track('job_apply');
       setSent({ fullName: body.fullName ?? profile.fullName, phone: body.phone ?? '', resume: resume?.name ?? 'CV' });
     }
   }

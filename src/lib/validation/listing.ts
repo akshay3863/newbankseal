@@ -49,6 +49,8 @@ export const exploreQuerySchema = z
     state: catalogSlug('state'),
     category: catalogSlug('category'),
     bank: catalogSlug('bank'),
+    /** A branch slug. Unique only within a bank, so it narrows nothing without `bank`. */
+    branch: catalogSlug('branch'),
     possession: z.enum(['physical', 'symbolic', 'constructive']).optional(),
     minReserveInr: rupeeBound,
     maxReserveInr: rupeeBound,

@@ -41,3 +41,48 @@ export const USER_STATUS_LABEL: Record<AdminUserStatus, string> = {
   suspended: 'Suspended',
   deactivated: 'Deactivated',
 };
+
+/** A listing as the user popup names it. Any status: an admin sees drafts and closed lots too. */
+export interface AdminUserListingRef {
+  id: string;
+  slug: string;
+  title: string;
+  cityName: string;
+  status: 'draft' | 'published' | 'closed' | 'cancelled';
+  /** When it was saved, or when the enquiry was sent. */
+  at: string;
+}
+
+export interface AdminUserEnquiryRef extends AdminUserListingRef {
+  enquiryStatus: 'new' | 'contacted' | 'qualified' | 'closed';
+}
+
+/**
+ * One user as the admin "View" popup shows them.
+ *
+ * Wider than `AdminUserRow` on purpose, and only reachable one user at a time: the phone
+ * and the user's activity answer "who is interested in what" for follow-up, which the list
+ * should not expose in bulk. Still no password data and no session data.
+ *
+ * There is no city on the account itself. `cities` is derived from what the user saved,
+ * enquired about and searched for, most frequent first, so it says where they are looking
+ * rather than where they live.
+ */
+export interface AdminUserDetail extends AdminUserRow {
+  phone: string | null;
+  phoneVerified: boolean;
+  /** The latest phone typed into an enquiry, when the account has none of its own. */
+  enquiryPhone: string | null;
+  marketingOptIn: boolean;
+  cities: ReadonlyArray<{ name: string; slug: string }>;
+  savedListings: AdminUserListingRef[];
+  interestedListings: AdminUserEnquiryRef[];
+  savedSearchCount: number;
+}
+
+export const ENQUIRY_STATUS_LABEL: Record<AdminUserEnquiryRef['enquiryStatus'], string> = {
+  new: 'New',
+  contacted: 'Contacted',
+  qualified: 'Qualified',
+  closed: 'Closed',
+};

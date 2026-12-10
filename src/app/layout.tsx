@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { SavedListingsBoundary } from '@/components/listing/saved-listings-boundary';
-import { Analytics } from '@/components/layout/analytics';
+import { AnalyticsBoundary } from '@/components/layout/analytics-boundary';
 import { SiteChrome } from '@/components/layout/site-chrome';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
@@ -80,7 +80,6 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const measurementId = clientEnv.NEXT_PUBLIC_GA_MEASUREMENT_ID;
   return (
     <html lang="en-IN" className={`${figtree.variable} ${barlow.variable}`} suppressHydrationWarning>
       <body className="min-h-dvh antialiased">
@@ -96,7 +95,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <main id="main">{children}</main>
           </SiteChrome>
         </SavedListingsBoundary>
-        {measurementId ? <Analytics measurementId={measurementId} /> : null}
+        <AnalyticsBoundary />
       </body>
     </html>
   );

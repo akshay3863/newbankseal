@@ -3,6 +3,7 @@
   "crons": [
     { "path": "/api/internal/jobs/auction-reminders", "schedule": "30 3 * * *" },
     { "path": "/api/internal/jobs/saved-search-digests", "schedule": "30 4 * * *" },
+    { "path": "/api/internal/jobs/broadcasts", "schedule": "30 5 * * *" },
     { "path": "/api/internal/jobs/cleanup", "schedule": "30 21 * * *" }
   ]
 }

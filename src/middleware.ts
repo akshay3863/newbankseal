@@ -86,6 +86,9 @@ function buildCsp(nonce: string, pathname: string): string {
     `form-action 'self'`,
     `frame-ancestors 'none'`,
     `manifest-src 'self'`,
+    // The notification service worker (`public/sw.js`). Stated rather than left to fall
+    // back to script-src, whose 'strict-dynamic' makes browsers ignore 'self'.
+    `worker-src 'self'`,
     ...(isProduction ? ['upgrade-insecure-requests'] : []),
   ];
 
@@ -127,14 +130,15 @@ export async function middleware(request: NextRequest) {
   // Also replaces one signed with another key, left from before CSRF_SECRET changed or by
   // another site on localhost. Every form would fail until it expired.
   //
-  // Not on `/files/`: a public upload is sent `public, immutable`, and a shared cache that
-  // stored one along with its Set-Cookie would hand the same token to everyone after.
-  // Nothing under `/files/` takes a form, so it has no use for one.
+  // Not on `/files/` or `/email-images/`: a public upload is sent `public, immutable`, and
+  // a shared cache that stored one along with its Set-Cookie would hand the same token to
+  // everyone after. Nothing under either takes a form, so it has no use for one.
   const secret = process.env.CSRF_SECRET;
   if (
     secret &&
     secret.length >= 32 &&
     !request.nextUrl.pathname.startsWith('/files/') &&
+    !request.nextUrl.pathname.startsWith('/email-images/') &&
     !(await isValidCsrfToken(secret, request.cookies.get(CSRF_COOKIE)?.value))
   ) {
     response.cookies.set(CSRF_COOKIE, await issueCsrfToken(secret), {

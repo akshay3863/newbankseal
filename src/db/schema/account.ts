@@ -52,6 +52,8 @@ export const notificationPreferences = pgTable('notification_preferences', {
     .references(() => users.id, { onDelete: 'cascade' }),
   auctionReminders: boolean('auction_reminders').notNull().default(false),
   savedSearchDigests: boolean('saved_search_digests').notNull().default(false),
+  /** News and offers sent by an admin. Off until turned on, like every optional email. */
+  announcements: boolean('announcements').notNull().default(false),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

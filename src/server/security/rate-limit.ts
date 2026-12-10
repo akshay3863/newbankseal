@@ -109,6 +109,11 @@ export const RATE_LIMITS = {
   accountWrite: { name: 'account-write', limit: 60, windowMs: 60_000 },
   adminWrite: { name: 'admin-write', limit: 120, windowMs: 60_000 },
   mediaSign: { name: 'media-sign', limit: 60, windowMs: 60_000 },
+  /**
+   * Sending to everyone, or a test to oneself. Tight because each one reaches real inboxes:
+   * a double-click or a stuck retry must not become a second broadcast.
+   */
+  broadcast: { name: 'broadcast', limit: 20, windowMs: 60 * 60_000 },
   cron: { name: 'cron', limit: 10, windowMs: 60_000 },
   // Generous: SES delivers bounce and complaint notifications in bursts.
   webhook: { name: 'webhook', limit: 600, windowMs: 60_000 },

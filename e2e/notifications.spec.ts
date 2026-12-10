@@ -1,4 +1,4 @@
-import { ADMIN, expect, open, signIn, test } from './helpers';
+import { ADMIN, BUYER, expect, open, signIn, test } from './helpers';
 
 test('a reminder is sent once, shows in the admin log, and can be stopped from its link', async ({ page, browser }) => {
   const run = () =>
@@ -25,4 +25,41 @@ test('a reminder is sent once, shows in the admin log, and can be stopped from i
   await expect(visitor.getByRole('heading', { name: 'Done' })).toBeVisible();
   await open(visitor, link.slice(0, -3));
   await expect(visitor.getByRole('heading', { name: 'This link is incomplete' })).toBeVisible();
+});
+
+test('an admin sends an announcement to the people who asked for news', async ({ page, browser }) => {
+  const title = `Weekend auctions ${Date.now()}`;
+
+  // The buyer asks for news and offers.
+  const buyer = await (await browser.newContext()).newPage();
+  await signIn(buyer, BUYER);
+  await open(buyer, '/account/notifications');
+  const news = buyer.getByRole('switch', { name: /News and offers/ });
+  if (!(await news.isChecked())) {
+    await news.click();
+    await expect(news).toBeEnabled();
+  }
+
+  await signIn(page, ADMIN);
+  await open(page, '/admin/notifications');
+  await page.getByLabel('Title').fill(title);
+  await page.getByLabel('Description').fill('Twelve new flats in Pune.\n\nAuctions start on Friday.');
+  await page.getByRole('button', { name: 'Add a link' }).click();
+  await page.getByLabel('Link 1 text').fill('See them');
+  await page.getByLabel('Link 1 address').fill('javascript:alert(1)');
+  await page.getByRole('button', { name: 'Send to everyone' }).click();
+  await expect(page.getByText(/https:\/\/, or a page on this site/)).toBeVisible();
+
+  await page.getByLabel('Link 1 address').fill('/explore?q=pune');
+  // The preview is the email itself, rendered by the server.
+  await expect(page.frameLocator('iframe[title="Email preview"]').getByRole('heading', { name: title })).toBeVisible();
+
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Send to everyone' }).click();
+  await expect(page.getByText(`Sending “${title}”`)).toBeVisible();
+
+  await expect(async () => {
+    await page.reload();
+    await expect(page.getByRole('row', { name: new RegExp(`${title}.*Done`) })).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
 });

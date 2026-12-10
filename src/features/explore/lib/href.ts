@@ -21,6 +21,7 @@ export function buildExploreHref(query: ExploreQuery, patch: Partial<ExploreQuer
   if (next.auctionStatus) params.set('auctionStatus', next.auctionStatus.toLowerCase());
   if (next.category) params.set('category', next.category);
   if (next.bank) params.set('bank', next.bank);
+  if (next.bank && next.branch) params.set('branch', next.branch);
   if (next.possession) params.set('possession', next.possession);
   if (next.tag) params.set('tag', next.tag);
   if (next.sort && next.sort !== 'newest') params.set('sort', next.sort);

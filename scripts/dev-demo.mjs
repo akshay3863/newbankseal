@@ -9,10 +9,15 @@
 import { spawn } from 'node:child_process';
 import { rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { generateVAPIDKeys } from 'web-push';
 
 const port = process.env.PORT ?? '3001';
 const origin = `http://localhost:${port}`;
 const nowhere = 'postgres://demo:demo@demo.invalid/demo';
+
+// Browser notifications work out of the box: a throwaway key pair, unless one is set.
+// Subscriptions live in the in-memory database, so they end with the run anyway.
+const vapid = process.env.VAPID_PUBLIC_KEY ? null : generateVAPIDKeys();
 
 // Cached pages hold ids from the last run's database, which no longer exists.
 rmSync('.next-demo/cache/fetch-cache', { recursive: true, force: true });
@@ -38,6 +43,9 @@ spawn(process.execPath, [nextBin, 'dev', '-p', port], {
     // To run a scheduled job by hand: curl -X POST -H "Authorization: Bearer <this>" …
     CRON_SECRET: 'demo-cron-secret-for-local-use-only',
     CLOUDINARY_URL: '',
+    ...(vapid
+      ? { VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey, VAPID_SUBJECT: 'mailto:demo@example.com' }
+      : {}),
     // Its own build folder, so it can run beside `npm run dev`.
     NEXT_DIST_DIR: '.next-demo',
   },

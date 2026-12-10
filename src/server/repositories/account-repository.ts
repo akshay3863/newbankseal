@@ -139,16 +139,12 @@ export async function findNotificationPreference(userId: string): Promise<Notifi
     .where(eq(notificationPreferences.userId, userId))
     .limit(1);
   if (!row) return DEFAULT_NOTIFICATION_PREFERENCE;
-  return {
-    auctionReminders: row.auctionReminders,
-    savedSearchDigests: row.savedSearchDigests,
-    updatedAt: row.updatedAt.toISOString(),
-  };
+  return toPreference(row);
 }
 
 export async function upsertNotificationPreference(
   userId: string,
-  changes: Partial<Pick<NotificationPreference, 'auctionReminders' | 'savedSearchDigests'>>,
+  changes: Partial<Pick<NotificationPreference, 'auctionReminders' | 'savedSearchDigests' | 'announcements'>>,
 ): Promise<NotificationPreference> {
   const updatedAt = new Date();
   const [row] = await db
@@ -157,14 +153,18 @@ export async function upsertNotificationPreference(
     .onConflictDoUpdate({ target: notificationPreferences.userId, set: { ...changes, updatedAt } })
     .returning();
   if (!row) throw new Error('notification preference upsert returned no row');
-  return {
-    auctionReminders: row.auctionReminders,
-    savedSearchDigests: row.savedSearchDigests,
-    updatedAt: row.updatedAt.toISOString(),
-  };
+  return toPreference(row);
 }
+
+const toPreference = (row: typeof notificationPreferences.$inferSelect): NotificationPreference => ({
+  auctionReminders: row.auctionReminders,
+  savedSearchDigests: row.savedSearchDigests,
+  announcements: row.announcements,
+  updatedAt: row.updatedAt.toISOString(),
+});
 
 const DEFAULT_PREFERENCE_COLUMNS = {
   auctionReminders: DEFAULT_NOTIFICATION_PREFERENCE.auctionReminders,
   savedSearchDigests: DEFAULT_NOTIFICATION_PREFERENCE.savedSearchDigests,
+  announcements: DEFAULT_NOTIFICATION_PREFERENCE.announcements,
 };

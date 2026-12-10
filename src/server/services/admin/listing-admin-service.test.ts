@@ -187,6 +187,49 @@ describe('create', () => {
   });
 });
 
+describe('asset details and map pin', () => {
+  it('stores the details of the asset type and lists what is still missing', async () => {
+    const draft = await service.createListingDraft(
+      admin,
+      draftInput({ title: '3 BHK Flat in Baner', attributes: { bedrooms: 3, furnishing: 'semi_furnished', facing: null } }),
+    );
+    expect(draft.attributes).toEqual({ bedrooms: 3, furnishing: 'semi_furnished' });
+    expect(draft.gaps).toEqual(expect.arrayContaining(['images', 'location', 'details']));
+  });
+
+  it('refuses details that do not fit the type, under the field they belong to', async () => {
+    const error = await rejection(
+      service.updateListing(admin, (await service.createListingDraft(admin, draftInput({ title: 'Flat in Aundh, Pune' }))).id, {
+        attributes: { bedrooms: 2.5, fuel: 'petrol' },
+      }),
+    );
+    expect(error.fieldErrors).toHaveProperty(['attributes.bedrooms']);
+    expect(error.fieldErrors).toHaveProperty(['attributes.fuel']);
+  });
+
+  it('clears the area, building and details that a new asset type does not have', async () => {
+    const draft = await service.createListingDraft(
+      admin,
+      draftInput({ title: 'Flat that turns out to be a car', areaValue: 900, areaUnit: 'sqft', buildingName: 'Demo Towers', attributes: { bedrooms: 2 } }),
+    );
+    const car = await service.updateListing(admin, draft.id, updateAdminListingSchema.parse({ assetType: 'vehicle' }));
+    expect(car).toMatchObject({ assetType: 'vehicle', areaValue: null, areaUnit: null, buildingName: null, attributes: {} });
+    const [row] = await state.db.select().from(listings).where(eq(listings.id, draft.id));
+    expect(row?.areaSqft).toBeNull();
+    expect(row?.attributes).toEqual({});
+  });
+
+  it('rounds the pin to locality precision and refuses half a coordinate or a point abroad', async () => {
+    const draft = await service.createListingDraft(admin, draftInput({ title: 'Flat in Kothrud with a pin', latitude: 18.507_391, longitude: 73.807_904 }));
+    expect(draft).toMatchObject({ latitude: 18.507, longitude: 73.808 });
+    expect(draft.gaps).not.toContain('location');
+
+    const half = await rejection(service.updateListing(admin, draft.id, { latitude: null }));
+    expect(half.fieldErrors).toHaveProperty('latitude');
+    expect(updateAdminListingSchema.safeParse({ latitude: 51.5, longitude: -0.12 }).success).toBe(false);
+  });
+});
+
 describe('publish', () => {
   it('lists every blocker, then publishes once they are cleared', async () => {
     const draft = await service.createListingDraft(admin, draftInput({ title: 'Warehouse in Chakan MIDC' }));

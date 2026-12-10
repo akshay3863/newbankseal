@@ -74,8 +74,27 @@ const serverSchema = z.object({
   /** Bearer secret for `/api/internal/*`. See `getCronSecret()`. */
   CRON_SECRET: z.string().optional(),
 
+  /**
+   * Browser notifications (Web Push). One key pair for the life of the site: changing it
+   * cuts off every browser that subscribed with the old one. Make it with
+   * `npx web-push generate-vapid-keys`. See `getPushConfig()`.
+   */
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  /** Who push services contact about our traffic: `mailto:` or an `https:` address. */
+  VAPID_SUBJECT: z.string().optional(),
+
   /** Search Console HTML-tag verification token. */
   GOOGLE_SITE_VERIFICATION: z.string().optional(),
+
+  /**
+   * The admin's analytics page reads GA4 through the Data API as a service account with
+   * Viewer access to the property. See `getAnalyticsDataConfig()`.
+   */
+  GA_PROPERTY_ID: z.string().optional(),
+  GA_SERVICE_ACCOUNT_EMAIL: z.string().optional(),
+  /** The key's PEM, with its line breaks written as `\n` when it sits on one line. */
+  GA_SERVICE_ACCOUNT_PRIVATE_KEY: z.string().optional(),
 });
 
 const clientSchema = z.object({
@@ -273,4 +292,57 @@ export function getEmailConfig(): EmailConfig {
     configurationSet: env.SES_CONFIGURATION_SET?.trim() || null,
     snsTopicArn: env.SES_SNS_TOPIC_ARN?.trim() || null,
   };
+}
+
+export interface PushConfig {
+  publicKey: string;
+  privateKey: string;
+  subject: string;
+}
+
+/**
+ * Web Push keys, or null when push is not set up — in which case the admin sees that
+ * browser notifications cannot be sent and nothing offers them to users. One key without
+ * the other, or keys with no subject, is a mistake, and fails.
+ */
+export function getPushConfig(): PushConfig | null {
+  const env = getServerEnv();
+  const publicKey = env.VAPID_PUBLIC_KEY?.trim();
+  const privateKey = env.VAPID_PRIVATE_KEY?.trim();
+  const subject = env.VAPID_SUBJECT?.trim();
+  if (!publicKey && !privateKey) return null;
+  if (!publicKey || !privateKey || !subject) {
+    throw new Error('VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT must be set together.');
+  }
+  if (!/^(mailto:|https:\/\/)/.test(subject)) throw new Error('VAPID_SUBJECT must start with mailto: or https://.');
+  return { publicKey, privateKey, subject };
+}
+
+export interface AnalyticsDataConfig {
+  propertyId: string;
+  clientEmail: string;
+  privateKey: string;
+}
+
+/**
+ * Credentials for reading GA4 reports, or null when they are not set up.
+ *
+ * Null rather than a throw: analytics is optional, and an unconfigured property should
+ * show the admin how to connect it, not an error page. A value that is present but
+ * malformed is still a mistake worth failing on.
+ */
+export function getAnalyticsDataConfig(): AnalyticsDataConfig | null {
+  const env = getServerEnv();
+  const propertyId = env.GA_PROPERTY_ID?.trim().replace(/^properties\//, '');
+  const clientEmail = env.GA_SERVICE_ACCOUNT_EMAIL?.trim();
+  const privateKey = env.GA_SERVICE_ACCOUNT_PRIVATE_KEY?.trim().replace(/\\n/g, '\n');
+  if (!propertyId && !clientEmail && !privateKey) return null;
+
+  if (!propertyId || !/^\d+$/.test(propertyId)) {
+    throw new Error('GA_PROPERTY_ID must be the numeric GA4 property id (Admin → Property details), not the G- measurement id.');
+  }
+  if (!clientEmail || !privateKey || !privateKey.includes('PRIVATE KEY')) {
+    throw new Error('GA_SERVICE_ACCOUNT_EMAIL and GA_SERVICE_ACCOUNT_PRIVATE_KEY must both be set, from the service account\'s JSON key.');
+  }
+  return { propertyId, clientEmail, privateKey };
 }

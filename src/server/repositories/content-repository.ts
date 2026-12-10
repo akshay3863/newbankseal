@@ -2,7 +2,7 @@ import 'server-only';
 
 import { and, asc, desc, eq, gt, isNotNull, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db/client';
-import { articles, files, jobApplications, jobs } from '@/db/schema';
+import { articles, banks, broadcasts, files, jobApplications, jobs } from '@/db/schema';
 import type { AdminApplication, AdminArticle, AdminArticleRow, AdminJob, AdminJobRow } from '@/domain/admin/content';
 import { MAX_PAGE, type PaginatedResult } from '@/domain/api';
 import type { ApplicationStatus, EmploymentType, JobCard, JobDetail, MyApplication, Workplace } from '@/domain/job';
@@ -342,6 +342,8 @@ export async function deleteUnusedFiles(scope: { before: Date } | { privateOwner
     and not exists (select 1 from ${articles} a where a.attachment_id = ${files}.id
       or a.cover_image_url = '/files/' || ${files}.id::text or a.content::text like '%/files/' || ${files}.id::text || '%')
     and not exists (select 1 from ${jobs} j where j.attachment_id = ${files}.id
-      or j.content::text like '%/files/' || ${files}.id::text || '%')`;
+      or j.content::text like '%/files/' || ${files}.id::text || '%')
+    and not exists (select 1 from ${broadcasts} b where b.image_url = '/files/' || ${files}.id::text)
+    and not exists (select 1 from ${banks} k where k.logo_url = '/files/' || ${files}.id::text)`;
   return (await db.delete(files).where(and(which, unused)).returning({ id: files.id })).length;
 }

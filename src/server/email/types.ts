@@ -25,7 +25,8 @@ export type EmailMessage = EmailBase &
   (
     | { category: 'transactional'; unsubscribeUrl?: never }
     | {
-        category: 'reminder' | 'digest';
+        /** `announcement`: news an admin sends to people who asked for it. */
+        category: 'reminder' | 'digest' | 'announcement';
         /** Rendered as `List-Unsubscribe` + `List-Unsubscribe-Post` (RFC 8058) by real providers. */
         unsubscribeUrl: string;
       }

@@ -8,6 +8,8 @@ import { ListingStatusPanel } from '@/features/admin/components/listing-status-p
 import { AppError } from '@/lib/errors';
 import { adminListingIdParamSchema } from '@/lib/validation/admin-listing';
 import { requirePagePermission } from '@/server/auth/current-user';
+import { isDemoMode } from '@/server/demo-mode';
+import { isCloudinaryConfigured } from '@/server/media/cloudinary';
 import { getListingFormOptions } from '@/server/services/admin/catalog-admin-service';
 import { getAdminListing } from '@/server/services/admin/listing-admin-service';
 
@@ -35,9 +37,9 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
           <ListingStatusPanel listing={listing} />
         </div>
         <div className="min-w-0 space-y-gap">
-          <ListingForm listing={listing} options={options} />
+          <ListingForm listing={listing} options={options} examples={isDemoMode() ? { publishedLinks: true } : undefined} />
           <AuctionEvents listing={listing} />
-          <ListingImages listingId={listing.id} images={listing.images} />
+          <ListingImages listingId={listing.id} images={listing.images} uploads={isCloudinaryConfigured()} samples={isDemoMode()} />
         </div>
       </div>
     </SectionPage>

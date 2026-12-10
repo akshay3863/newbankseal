@@ -4,9 +4,9 @@ import { getServerEnv } from '@/lib/env';
 import { hmacSign, hmacVerify } from '@/server/security/crypto';
 
 /** The opt-in emails, by the preference that turns each off. */
-export type OptInEmail = 'auctionReminders' | 'savedSearchDigests';
+export type OptInEmail = 'auctionReminders' | 'savedSearchDigests' | 'announcements';
 
-const KINDS: readonly string[] = ['auctionReminders', 'savedSearchDigests'] satisfies OptInEmail[];
+const KINDS: readonly string[] = ['auctionReminders', 'savedSearchDigests', 'announcements'] satisfies OptInEmail[];
 const payload = (userId: string, kind: string) => `unsubscribe:${userId}:${kind}`;
 
 /**

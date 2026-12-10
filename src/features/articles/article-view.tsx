@@ -70,7 +70,7 @@ export function ArticleView({ article }: { article: Article }) {
         </div>
         {article.attachment ? (
           <Button asChild variant="soft" className="mt-block">
-            <a href={`/files/${article.attachment.id}`}>Download {article.attachment.name}</a>
+            <a href={`/files/${article.attachment.id}`} data-track="file_download" data-track-file-kind="article_attachment">Download {article.attachment.name}</a>
           </Button>
         ) : null}
       </article>

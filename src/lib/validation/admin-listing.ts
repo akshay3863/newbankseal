@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { MAX_PAGE, MAX_PER_PAGE } from '@/domain/api';
+import type { AssetType } from '@/domain/listing';
+import { checkListingAttributes, INDIA_BOUNDS, MAX_ATTRIBUTE_KEYS } from '@/domain/listing-attributes';
 
 /**
  * Input contracts for the admin listing and auction forms (04), enforced by the write
@@ -115,6 +117,24 @@ const pincode = z
   .pipe(z.string().regex(/^[1-9][0-9]{5}$/, 'Enter a 6-digit PIN code').nullable())
   .nullable();
 
+/**
+ * A map coordinate inside India. Rounded to `COORDINATE_DECIMALS` by the service, not
+ * here: the client's value is checked as sent, and stored only once made imprecise.
+ */
+const coordinate = (min: number, max: number, name: string) =>
+  z
+    .number({ error: `Enter the ${name} as a number` })
+    .refine(Number.isFinite, `Enter the ${name} as a number`)
+    .refine((value) => value >= min && value <= max, 'That point is outside India. Pick it on the map.');
+
+/**
+ * The raw shape of asset-type details. Only bounded here; which keys and values are
+ * allowed depends on the asset type, which `checkListingAttributes` applies.
+ */
+const attributesShape = z
+  .record(z.string().max(40), z.union([z.string().max(300), z.number(), z.boolean(), z.null()]))
+  .refine((value) => Object.keys(value).length <= MAX_ATTRIBUTE_KEYS, 'Too many details');
+
 // --- Listing --------------------------------------------------------------------------
 
 const listingFields = {
@@ -125,6 +145,8 @@ const listingFields = {
   possessionType,
   categoryId: uuid('Choose a category').nullable(),
   bankId: uuid('Choose a bank'),
+  /** The selling branch, when the notice names one. Must be one of `bankId`'s branches. */
+  branchId: uuid('Choose a branch').nullable(),
   cityId: uuid('Choose a city'),
   addressLine: optionalText(300),
   locality: optionalText(120),
@@ -134,8 +156,37 @@ const listingFields = {
   buildingName: optionalText(160),
   /** Personal data: stored and shown to admins, never logged or audited by value. */
   borrowerName: optionalText(160),
+  /** Locality-level pin for the public map. Both or neither. */
+  latitude: coordinate(INDIA_BOUNDS.minLatitude, INDIA_BOUNDS.maxLatitude, 'latitude').nullable(),
+  longitude: coordinate(INDIA_BOUNDS.minLongitude, INDIA_BOUNDS.maxLongitude, 'longitude').nullable(),
+  attributes: attributesShape,
   isFeatured: z.boolean(),
 };
+
+type LocationAndDetails = {
+  assetType?: AssetType;
+  latitude?: number | null;
+  longitude?: number | null;
+  attributes?: Record<string, unknown>;
+};
+
+/**
+ * Rules across fields that the object schema cannot express alone. In a partial update
+ * a rule runs only when the body carries what it needs; the service re-checks the
+ * merged result against the stored row.
+ */
+function refineLocationAndDetails(value: LocationAndDetails, ctx: z.RefinementCtx): void {
+  if (value.latitude !== undefined && value.longitude !== undefined && (value.latitude === null) !== (value.longitude === null)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Give both the latitude and the longitude, or pick the point on the map', path: ['latitude'] });
+  }
+  if (value.attributes && value.assetType) {
+    const { issues } = checkListingAttributes(value.assetType, value.attributes);
+    // One flat key per field (`attributes.bedrooms`), so `flatten()` keeps it apart.
+    for (const [path, messages] of Object.entries(issues)) {
+      for (const message of messages) ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: [path] });
+    }
+  }
+}
 
 const areaPaired = (value: { areaValue?: number | null; areaUnit?: string | null }) =>
   value.areaValue === undefined || value.areaUnit === undefined || (value.areaValue === null) === (value.areaUnit === null);
@@ -152,6 +203,7 @@ export const createAdminListingSchema = z
     saleType: saleType.default('sarfaesi'),
     possessionType: possessionType.default('physical'),
     categoryId: listingFields.categoryId.optional(),
+    branchId: listingFields.branchId.optional(),
     addressLine: listingFields.addressLine.optional(),
     locality: listingFields.locality.optional(),
     pincode: listingFields.pincode.optional(),
@@ -159,9 +211,13 @@ export const createAdminListingSchema = z
     areaUnit: listingFields.areaUnit.optional(),
     buildingName: listingFields.buildingName.optional(),
     borrowerName: listingFields.borrowerName.optional(),
+    latitude: listingFields.latitude.optional(),
+    longitude: listingFields.longitude.optional(),
+    attributes: attributesShape.default({}),
     isFeatured: z.boolean().default(false),
   })
   .strict()
+  .superRefine(refineLocationAndDetails)
   .refine((value) => (value.areaValue ?? null) === null || (value.areaUnit ?? null) !== null, AREA_PAIRED)
   .refine((value) => (value.areaUnit ?? null) === null || (value.areaValue ?? null) !== null, {
     ...AREA_PAIRED,
@@ -182,6 +238,7 @@ export const updateAdminListingSchema = z
   })
   .partial()
   .strict()
+  .superRefine(refineLocationAndDetails)
   .refine(areaPaired, AREA_PAIRED)
   .refine(
     (value) => Object.keys(value).some((key) => key !== 'expectedUpdatedAt'),

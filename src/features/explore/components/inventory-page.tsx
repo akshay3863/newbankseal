@@ -28,6 +28,7 @@ export function InventoryPage({
   relatedTitle,
   relatedHref,
   filterHref,
+  profile,
 }: {
   path: string;
   breadcrumb: readonly BreadcrumbItem[];
@@ -39,6 +40,8 @@ export function InventoryPage({
   relatedTitle: string;
   relatedHref: (slug: string) => string;
   filterHref: string;
+  /** Who the bank or city is, between the introduction and the auctions. */
+  profile?: ReactNode;
 }) {
   return (
     <Container className="py-block">
@@ -59,6 +62,8 @@ export function InventoryPage({
           </Button>
         ) : null}
       </header>
+
+      {profile}
 
       {facts.related.length > 1 ? (
         <Card role="region" aria-labelledby="related-heading" className="mt-block p-card">

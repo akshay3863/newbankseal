@@ -12,6 +12,8 @@ import { isListingAssetId, type UpdateListingImageInput } from '@/lib/validation
 import { requirePermission } from '@/server/auth/rbac';
 import type { SessionContext } from '@/server/auth/session';
 import { deleteAsset, isCloudinaryConfigured, listUploadsBefore } from '@/server/media/cloudinary';
+import { SAMPLE_PHOTOS_BY_ASSET_TYPE } from '@/db/seed-data';
+import { isDemoMode } from '@/server/demo-mode';
 import { lockListing } from '@/server/repositories/admin-listing-repository';
 import * as media from '@/server/repositories/listing-media-repository';
 import { auditAdmin, invalidatePublicCache, type AdminContext } from './shared';
@@ -84,6 +86,44 @@ export async function attachListingImage(
   }
 
   await auditAdmin(session, 'media.uploaded', { type: 'media', id: outcome.imageId }, context, { listingId });
+  if (outcome.isPublic) invalidatePublicCache('listings');
+  return outcome.images.map(toAdminImage);
+}
+
+/**
+ * Demo only: append stock photographs for the listing's asset type, so the gallery and
+ * the "images" checklist can be tested where uploads are off (`npm run dev:demo` blanks
+ * `CLOUDINARY_URL`). Anywhere else this answers 404, as if it did not exist: it must never
+ * put stock photographs on a real listing.
+ */
+export async function attachSampleImages(session: Session, listingId: string, context?: AdminContext): Promise<AdminListingImage[]> {
+  requirePermission(session, 'media:manage');
+  if (!isDemoMode()) throw notFound();
+
+  const outcome = await withTransaction(async (tx) => {
+    const listing = await lockListing(tx, listingId);
+    if (!listing) throw notFound();
+    const images = await media.findImages(tx, listingId);
+    const room = LISTING_IMAGE_POLICY.maxImagesPerListing - images.length;
+    if (room <= 0) throw conflict(`A listing can have up to ${LISTING_IMAGE_POLICY.maxImagesPerListing} images. Remove one first.`);
+
+    const added: ListingImage[] = [];
+    for (const [index, url] of SAMPLE_PHOTOS_BY_ASSET_TYPE[listing.assetType].slice(0, Math.min(room, 3)).entries()) {
+      added.push(
+        await media.insertImage(tx, {
+          listingId,
+          url,
+          alt: `${listing.title}, sample photograph ${images.length + index + 1}`,
+          position: images.length + index,
+        }),
+      );
+    }
+    return { images: [...images, ...added], added, isPublic: listing.status === 'published' };
+  });
+
+  for (const image of outcome.added) {
+    await auditAdmin(session, 'media.uploaded', { type: 'media', id: image.id }, context, { listingId, sample: true });
+  }
   if (outcome.isPublic) invalidatePublicCache('listings');
   return outcome.images.map(toAdminImage);
 }

@@ -67,3 +67,16 @@ export const notificationDeliveryStatusEnum = pgEnum('notification_delivery_stat
 ]);
 
 export const emailSuppressionReasonEnum = pgEnum('email_suppression_reason', ['bounce', 'complaint', 'manual']);
+
+/**
+ * What an admin broadcast is, which decides who may receive it by email.
+ *
+ * `announcement` is news or offers: the privacy policy promises marketing mail only with
+ * consent, so it goes to people who turned on `notification_preferences.announcements`.
+ * `service` is a notice every account holder needs (an outage, a change to the terms) and
+ * goes to everyone who can be reached, like a password-reset email.
+ */
+export const broadcastKindEnum = pgEnum('broadcast_kind', ['announcement', 'service']);
+
+/** `sending` until every recipient has been dealt with; then `sent`. */
+export const broadcastStatusEnum = pgEnum('broadcast_status', ['sending', 'sent']);

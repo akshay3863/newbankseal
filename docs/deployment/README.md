@@ -35,11 +35,39 @@ Hosted on Vercel, with Neon for the database, Cloudinary for images and Amazon S
 | `CRON_SECRET` | reminders, new-listing emails, cleanup | the daily jobs are refused |
 | `CLOUDINARY_URL` | uploading listing images | admins see "uploads are not set up" |
 | `GOOGLE_SITE_VERIFICATION`, `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Search Console, Analytics | both stay off |
+| `GA_PROPERTY_ID`, `GA_SERVICE_ACCOUNT_EMAIL`, `GA_SERVICE_ACCOUNT_PRIVATE_KEY` | `/admin/analytics` | the page shows setup steps |
 
 Give Preview deployments their own database and their own Cloudinary account, and `EMAIL_PROVIDER=console`. The
 daily cleanup deletes Cloudinary files its database does not know about.
 
 Images and PDFs in articles and jobs, and applicants' CVs, are kept in the database (4 MB each), not in Cloudinary.
+
+## Analytics
+
+Visits are measured with GA4 for signed-in users and signed-out visitors. Anyone with admin access is never
+measured: the tag is not loaded for them on any page, and a browser an admin has used stays switched off after
+they sign out (`src/components/layout/analytics.tsx`). Nothing that identifies a person is sent — no user id, name,
+email or search text; a listing is named by its public slug.
+
+1. Create a GA4 property and a web stream, set its time zone to India, and set `NEXT_PUBLIC_GA_MEASUREMENT_ID`.
+   Keep Enhanced measurement on: it supplies page views, scrolls, outbound clicks and engagement time.
+2. Under Admin → Custom definitions, create these custom dimensions, each named exactly as its parameter. GA only
+   reports a parameter from the day it is registered.
+
+   | Parameter | Scope | Feeds |
+   |---|---|---|
+   | `listing` | Event | per-listing views, saves, shares, notice opens, questions |
+   | `method` | Event | how listings were shared |
+   | `file_kind` | Event | downloads |
+   | `element_label` | Event | buttons and links clicked |
+   | `visitor_type` | User | signed-in members against guests |
+
+3. In Google Cloud, enable the Google Analytics Data API, create a service account and a JSON key for it.
+4. In GA, Admin → Property access management, add the service account's email with the Viewer role.
+5. Set `GA_PROPERTY_ID`, `GA_SERVICE_ACCOUNT_EMAIL` and `GA_SERVICE_ACCOUNT_PRIVATE_KEY`, and open `/admin/analytics`.
+
+The events the site sends are listed in `src/lib/analytics.ts`. To report a new click from server-rendered markup, add
+`data-track="<event>"` and `data-track-<param>="…"`; the event and parameter must both be in that file's lists.
 
 ## Email
 

@@ -8,7 +8,7 @@ import type {
   LocalityFacet,
 } from '@/domain/listing';
 import type { ExploreQuery } from '@/lib/validation/listing';
-import { findBanks, findCategories, findCity } from '@/server/repositories/catalog-repository';
+import { findBanks, findBranchName, findCategories, findCity } from '@/server/repositories/catalog-repository';
 import { findLocalityFacets, searchListings } from '@/server/repositories/listing-repository';
 
 export interface ExplorePageData {
@@ -18,6 +18,8 @@ export interface ExplorePageData {
   categories: CategoryFacet[];
   /** Display name for the active city filter, when one is applied. */
   cityName: string | null;
+  /** Display name for the active branch filter, e.g. "SBI Vachhra". */
+  branchName: string | null;
 }
 
 /** The filter options are the same for every visitor, so they are shared; see `home-service`. */
@@ -37,15 +39,16 @@ const loadFilterOptions = unstable_cache(
  * a shared cache would thrash. The listing query is bounded by page size.
  */
 export async function getExplorePageData(query: ExploreQuery): Promise<ExplorePageData> {
-  const [results, options, city, localities] = await Promise.all([
+  const [results, options, city, localities, branchName] = await Promise.all([
     searchListings(query),
     loadFilterOptions(),
     query.city ? findCity(query.city) : null,
     // Localities are scoped to a city, so there is nothing to show until one is chosen.
     query.city ? findLocalityFacets(query.city, 10) : [],
+    query.bank && query.branch ? findBranchName(query.bank, query.branch) : null,
   ]);
 
-  return { results, localities, ...options, cityName: city?.name ?? null };
+  return { results, localities, ...options, cityName: city?.name ?? null, branchName };
 }
 
 /**

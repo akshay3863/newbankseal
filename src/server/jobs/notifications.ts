@@ -16,8 +16,11 @@ import * as repo from '@/server/repositories/notification-repository';
  */
 const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
-/** An upper bound on mistakes, not a target. Raise it with the SES quota. */
-const MAX_PER_DAY = 5_000;
+/**
+ * An upper bound on mistakes, not a target. Raise it with the SES quota. Shared with
+ * admin broadcasts (`broadcasts.ts`): it is one quota.
+ */
+export const MAX_PER_DAY = 5_000;
 const MAX_PER_RUN = 1_000;
 const TIME_BUDGET_MS = 50_000;
 const FAILURES_BEFORE_STOPPING = 3;

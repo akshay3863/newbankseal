@@ -143,6 +143,20 @@ const nextConfig: NextConfig = {
       { source: '/api/:path*', headers: [{ key: 'Cache-Control', value: NO_STORE }] },
       ...SENSITIVE_PAGES.map((source) => ({ source, headers: [{ key: 'Cache-Control', value: NO_STORE }] })),
       { source: '/images/:path*', headers: [{ key: 'Cache-Control', value: PUBLIC_IMAGE_CACHE }] },
+      // Checked on every visit, so a change to the service worker reaches browsers at once.
+      { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
+      // Shown inside other sites' pages — webmail, and the notification centre — so they may
+      // be loaded cross-origin, unlike everything else (`Cross-Origin-Resource-Policy` above).
+      {
+        source: '/brand/:path*',
+        headers: [
+          { key: 'Cache-Control', value: PUBLIC_IMAGE_CACHE },
+          { key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' },
+        ],
+      },
+      // Uploaded pictures in broadcast emails. A path of their own, which serves public images
+      // only, so `/files/*` — where CVs live — never loosens.
+      { source: '/email-images/:path*', headers: [{ key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' }] },
     ];
   },
 };

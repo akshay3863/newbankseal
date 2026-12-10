@@ -2,7 +2,8 @@ import 'server-only';
 
 import { and, asc, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db/client';
-import { banks, categories, cities, listings } from '@/db/schema';
+import { bankBranches, banks, categories, cities, listings } from '@/db/schema';
+import type { BankProfile } from '@/domain/bank-branch';
 import {
   stateSlug,
   type BankFacet,
@@ -30,7 +31,7 @@ import { openScope } from './listing-repository';
  * a correlated `cities.id` would silently become the subquery's own `id`.
  */
 function openAuctionsBy(
-  column: typeof listings.cityId | typeof listings.bankId | typeof listings.categoryId,
+  column: typeof listings.cityId | typeof listings.bankId | typeof listings.categoryId | typeof listings.branchId,
   now: Date,
   only?: SQL,
 ) {
@@ -166,6 +167,63 @@ export async function findInventoryFacts(
 export async function findBank(slug: string): Promise<Omit<BankFacet, 'listingCount'> | null> {
   const [row] = await db.select(bankColumns).from(banks).where(eq(banks.slug, slug)).limit(1);
   return row ?? null;
+}
+
+/**
+ * `/banks/[slug]`'s profile: the head office and every branch, each branch with its open
+ * auctions. Branches without any are kept: a buyer looking for "SBI Vachhra" learns the
+ * bank has a branch there even while nothing is for sale.
+ */
+export async function findBankProfile(slug: string, now = new Date()): Promise<BankProfile | null> {
+  const [bank] = await db
+    .select({
+      id: banks.id,
+      ...bankColumns,
+      about: banks.about,
+      website: banks.website,
+      addressLine: banks.addressLine,
+      city: banks.city,
+      state: banks.state,
+      pincode: banks.pincode,
+    })
+    .from(banks)
+    .where(eq(banks.slug, slug))
+    .limit(1);
+  if (!bank) return null;
+
+  const open = openAuctionsBy(listings.branchId, now, eq(listings.bankId, bank.id));
+  const branches = await db
+    .select({
+      slug: bankBranches.slug,
+      name: bankBranches.name,
+      ifsc: bankBranches.ifsc,
+      addressLine: bankBranches.addressLine,
+      pincode: bankBranches.pincode,
+      cityName: cities.name,
+      citySlug: cities.slug,
+      state: cities.state,
+      listingCount: countOrZero(open.total),
+    })
+    .from(bankBranches)
+    .innerJoin(cities, eq(cities.id, bankBranches.cityId))
+    .leftJoin(open, eq(open.ownerId, bankBranches.id))
+    .where(eq(bankBranches.bankId, bank.id))
+    .orderBy(asc(cities.state), asc(cities.name), asc(bankBranches.name))
+    .limit(2000);
+
+  const { id: _id, ...profile } = bank;
+  return { ...profile, branches };
+}
+
+/** A branch's display name, e.g. "SBI Vachhra", for the browse page's heading. */
+export async function findBranchName(bankSlug: string, branchSlug: string): Promise<string | null> {
+  const [row] = await db
+    .select({ bank: sql<string>`coalesce(${banks.shortName}, ${banks.name})`, branch: bankBranches.name })
+    .from(bankBranches)
+    .innerJoin(banks, eq(banks.id, bankBranches.bankId))
+    .where(and(eq(banks.slug, bankSlug), eq(bankBranches.slug, branchSlug)))
+    .limit(1);
+  return row ? `${row.bank} ${row.branch}` : null;
 }
 
 export async function findCity(slug: string): Promise<Omit<CityFacet, 'listingCount'> | null> {

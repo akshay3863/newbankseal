@@ -66,3 +66,17 @@ const DATE_TIME = new Intl.DateTimeFormat('en-IN', {
 export function formatDateTime(value: Date | string): string {
   return DATE_TIME.format(typeof value === 'string' ? new Date(value) : value);
 }
+
+/** A span of time, as "45s", "2m 05s" or "1h 12m". For analytics engagement times. */
+export function formatDuration(totalSeconds: number): string {
+  const seconds = Math.max(0, Math.round(totalSeconds));
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ${String(seconds % 60).padStart(2, '0')}s`;
+  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`;
+}
+
+/** A percentage from a 0–1 ratio, whole numbers only. */
+export function formatPercent(ratio: number): string {
+  return `${Math.round(ratio * 100)}%`;
+}

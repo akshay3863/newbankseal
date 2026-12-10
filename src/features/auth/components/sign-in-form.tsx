@@ -6,6 +6,7 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { markStaffBrowser, track } from '@/lib/analytics';
 import { requestApi } from '@/lib/csrf-client';
 import { siteConfig } from '@/lib/site-config';
 import { isSafeRedirectPath, signInSchema } from '@/lib/validation/auth';
@@ -47,7 +48,7 @@ export function SignInForm({ next }: { next?: string }) {
 
     setPending(true);
     try {
-      const result = await requestApi<{ redirectTo?: string }>(
+      const result = await requestApi<{ redirectTo?: string; staff?: boolean }>(
         '/api/auth/sign-in',
         { method: 'POST', body: JSON.stringify(parsed.data) },
         { fallbackMessage: 'We could not sign you in. Check your details and try again.' },
@@ -58,7 +59,10 @@ export function SignInForm({ next }: { next?: string }) {
         return;
       }
 
-      const { redirectTo } = result.data;
+      const { redirectTo, staff } = result.data;
+      // Inlined by Next; the env module itself is server-oriented and stays out of this bundle.
+      if (staff) markStaffBrowser(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID);
+      else track('login', { method: 'password' });
       const destination = redirectTo && isSafeRedirectPath(redirectTo) ? redirectTo : '/account';
 
       // A full load, so the root layout (header, saved listings) is rendered for this user.

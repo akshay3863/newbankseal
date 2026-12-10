@@ -11,7 +11,11 @@ export const metadata: Metadata = { title: 'Stop emails', robots: { index: false
 
 export const dynamic = 'force-dynamic';
 
-const NAME = { auctionReminders: 'auction reminders', savedSearchDigests: 'emails about new listings' };
+const NAME = {
+  auctionReminders: 'auction reminders',
+  savedSearchDigests: 'emails about new listings',
+  announcements: 'news and offers',
+};
 
 /** Works signed out and on any device. Nothing changes until the button is pressed: scanners open links. */
 export default async function UnsubscribePage({ searchParams }: { searchParams: Promise<SearchParams> }) {

@@ -4,6 +4,7 @@ import { and, asc, desc, eq, ilike, isNull, or, sql, type SQL } from 'drizzle-or
 import { db } from '@/db/client';
 import {
   auctions,
+  bankBranches,
   banks,
   categories,
   cities,
@@ -22,9 +23,10 @@ import type {
   AdminListingSort,
   AdminListingStats,
 } from '@/domain/admin/listing';
-import { findPublishBlockers } from '@/domain/admin/listing';
+import { findListingGaps, findPublishBlockers } from '@/domain/admin/listing';
 import { MAX_PAGE, MAX_PER_PAGE, type PaginatedResult } from '@/domain/api';
 import { deriveAuctionStatus, selectDisplayAuction, type AuctionStatus } from '@/domain/auction';
+import { readListingAttributes } from '@/domain/listing-attributes';
 import type { ListingStatus } from '@/domain/listing-status';
 import { displayAuction, displayAuctionColumn, displayAuctionJoin } from './auction-sql';
 import { escapeLike } from './listing-repository';
@@ -245,6 +247,12 @@ export async function findAdminListingDetail(id: string, now = new Date()): Prom
   ]);
 
   const events = eventRows.map((row) => toAdminEvent({ ...row.event, bankSlug: row.bankSlug, bankName: row.bankName }, now));
+  const located = {
+    areaValue: listing.areaValue === null ? null : Number(listing.areaValue),
+    latitude: listing.latitude === null ? null : Number(listing.latitude),
+    longitude: listing.longitude === null ? null : Number(listing.longitude),
+    attributes: readListingAttributes(listing.assetType, listing.attributes),
+  };
 
   return {
     id: listing.id,
@@ -260,17 +268,21 @@ export async function findAdminListingDetail(id: string, now = new Date()): Prom
     possessionType: listing.possessionType,
     categoryId: listing.categoryId,
     bankId: listing.bankId,
+    branchId: listing.branchId,
     cityId: listing.cityId,
     cityName: found.cityName,
     state: found.state,
     addressLine: listing.addressLine,
     locality: listing.locality,
     pincode: listing.pincode,
-    areaValue: listing.areaValue === null ? null : Number(listing.areaValue),
+    areaValue: located.areaValue,
     areaUnit: listing.areaUnit,
     buildingName: listing.buildingName,
     borrowerName: listing.borrowerName,
     isFeatured: listing.isFeatured,
+    latitude: located.latitude,
+    longitude: located.longitude,
+    attributes: located.attributes,
     auctions: events,
     displayAuctionId: selectDisplayAuction(events)?.id ?? null,
     images: images.map((image) => ({
@@ -283,6 +295,7 @@ export async function findAdminListingDetail(id: string, now = new Date()): Prom
       cloudinaryPublicId: image.cloudinaryPublicId,
     })),
     publishBlockers: findPublishBlockers(listing, events),
+    gaps: findListingGaps({ ...listing, ...located, imageCount: images.length }),
     createdAt: listing.createdAt.toISOString(),
     updatedAt: listing.updatedAt.toISOString(),
     publishedAt: iso(listing.publishedAt),
@@ -310,6 +323,16 @@ export async function lockListing(tx: WriteTx, id: string): Promise<ListingRow |
 export async function findCityName(tx: WriteTx, cityId: string): Promise<string | null> {
   const [row] = await tx.select({ name: cities.name }).from(cities).where(eq(cities.id, cityId)).limit(1);
   return row?.name ?? null;
+}
+
+/** Whether `branchId` is one of `bankId`'s branches. */
+export async function branchOfBank(tx: WriteTx, branchId: string, bankId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: bankBranches.id })
+    .from(bankBranches)
+    .where(and(eq(bankBranches.id, branchId), eq(bankBranches.bankId, bankId)))
+    .limit(1);
+  return Boolean(row);
 }
 
 export async function bankExists(tx: WriteTx, bankId: string): Promise<boolean> {

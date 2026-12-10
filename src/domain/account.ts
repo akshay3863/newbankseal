@@ -42,12 +42,15 @@ export interface NotificationPreference {
   auctionReminders: boolean;
   /** New-listing digests. Each saved search's own `alertsEnabled` must also be on. */
   savedSearchDigests: boolean;
+  /** News and offers an admin sends to everyone who asked for them. */
+  announcements: boolean;
   updatedAt: string | null;
 }
 
 export const DEFAULT_NOTIFICATION_PREFERENCE: NotificationPreference = {
   auctionReminders: false,
   savedSearchDigests: false,
+  announcements: false,
   updatedAt: null,
 };
 

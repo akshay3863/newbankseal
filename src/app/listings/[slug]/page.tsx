@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
-import { Card } from "@/components/ui/card";
 import { Container } from "@/components/ui/container";
 import { TrackView } from "@/components/layout/analytics";
 import { SaveButton, ShareButton } from "@/components/listing/saved-listings";
 import { ActionIcon } from "@/components/ui/action-icon";
 import { BankLogo } from "@/components/ui/bank-logo";
-import { ShareIcon, type ShareIconKey } from "@/components/ui/share-icon";
+import { ShareCard } from "@/components/ui/share-links";
 import { DEMO_REFERENCE_PREFIX, type ListingDetail } from "@/domain/listing";
 import { AdSlot } from "@/features/explore/components/ad-slot";
 import { AskPanel } from "@/features/listing/components/ask-panel";
@@ -153,9 +152,12 @@ export default async function ListingDetailPage({
         </div>
       </div>
 
-      <div className="mt-4">
-        <ListingGallery images={listing.images} title={listing.title} />
-      </div>
+      {/* No photographs, no gallery: the details move up rather than sit under an empty box. */}
+      {listing.images.length > 0 ? (
+        <div className="mt-4">
+          <ListingGallery images={listing.images} title={listing.title} />
+        </div>
+      ) : null}
 
       <div className="mt-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
@@ -197,11 +199,7 @@ export default async function ListingDetailPage({
           />
           <OverviewCard listing={listing} />
           <NoticeCard listing={listing} />
-          <LockedCard
-            title="Location"
-            field={listing.fullAddress}
-            action={lockedAction}
-          />
+         
 
           <BankContactCard
             contact={listing.bankContact}
@@ -216,6 +214,12 @@ export default async function ListingDetailPage({
             action={lockedAction}
           />
 
+           <LockedCard
+            title="Location"
+            field={listing.fullAddress}
+            action={lockedAction}
+          />
+
           <NearbyPlaces
             latitude={listing.latitude}
             longitude={listing.longitude}
@@ -227,24 +231,7 @@ export default async function ListingDetailPage({
         </div>
 
         <aside className="min-w-0 space-y-4">
-          <Card className="p-card">
-            <h2 className="text-h5 font-bold text-ink-900">Share</h2>
-            <ul className="mt-4 flex items-center gap-4">
-              {shareTargets(shareUrl).map((target) => (
-                <li key={target.label}>
-                  <a
-                    href={target.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={target.label}
-                    className="inline-flex size-11.5 items-center justify-center rounded-xl bg-glyph-well text-glyph transition-colors hover:bg-brand-50 hover:text-brand-600"
-                  >
-                    <ShareIcon icon={target.icon} />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </Card>
+          <ShareCard url={shareUrl} listing={listing.slug} />
 
           <AskPanel slug={listing.slug} suggestions={SUGGESTED_QUESTIONS} />
           <ScoreCard score={score} />
@@ -268,30 +255,6 @@ export default async function ListingDetailPage({
       </div>
     </Container>
   );
-}
-
-function shareTargets(
-  url: string,
-): ReadonlyArray<{ label: string; href: string; icon: ShareIconKey }> {
-  const encoded = encodeURIComponent(url);
-  return [
-    {
-      label: "Share on WhatsApp",
-      href: `https://wa.me/?text=${encoded}`,
-      icon: "whatsapp",
-    },
-    {
-      label: "Share on Facebook",
-      href: `https://www.facebook.com/sharer/sharer.php?u=${encoded}`,
-      icon: "facebook",
-    },
-    {
-      label: "Share on Twitter",
-      href: `https://twitter.com/intent/tweet?url=${encoded}`,
-      icon: "twitter",
-    },
-    { label: "Share by email", href: `mailto:?body=${encoded}`, icon: "email" },
-  ];
 }
 
 const HEADER_ACTION =

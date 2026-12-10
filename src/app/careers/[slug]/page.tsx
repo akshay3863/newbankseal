@@ -65,7 +65,7 @@ export default async function JobPage({ params, searchParams }: Props) {
           <RichTextView content={job.content} />
           {job.attachment ? (
             <Button asChild variant="soft" className="mt-block">
-              <a href={`/files/${job.attachment.id}`}>Download {job.attachment.name}</a>
+              <a href={`/files/${job.attachment.id}`} data-track="file_download" data-track-file-kind="job_attachment">Download {job.attachment.name}</a>
             </Button>
           ) : null}
         </article>

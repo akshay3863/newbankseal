@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  foreignKey,
   numeric,
   index,
   integer,
@@ -16,8 +17,9 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 import type { ArticleKind } from '@/domain/listing';
+import type { ListingAttributes } from '@/domain/listing-attributes';
 import type { RichNode } from '@/domain/rich-text';
-import { banks, categories, cities } from './catalog';
+import { bankBranches, banks, categories, cities } from './catalog';
 import { files } from './content';
 import {
   areaUnitEnum,
@@ -62,6 +64,8 @@ export const listings = pgTable(
     bankId: uuid('bank_id')
       .notNull()
       .references(() => banks.id, { onDelete: 'restrict' }),
+    /** The branch selling it, when known. Must belong to `bankId`: see the composite key below. */
+    branchId: uuid('branch_id'),
     cityId: uuid('city_id')
       .notNull()
       .references(() => cities.id, { onDelete: 'restrict' }),
@@ -89,6 +93,14 @@ export const listings = pgTable(
 
     /** Building or project name, where the notice gives one. */
     buildingName: varchar('building_name', { length: 160 }),
+
+    /**
+     * Details that depend on the asset type — bedrooms, fuel, purity — keyed as
+     * `ASSET_PROFILES` declares them. Written only through `checkListingAttributes`, and
+     * read through `readListingAttributes`, which drops anything that no longer fits the
+     * listing's type. jsonb rather than columns because each type has its own set.
+     */
+    attributes: jsonb('attributes').$type<ListingAttributes>().notNull().default({}),
 
     /**
      * Borrower whose asset is being sold. Personal data attached to a financial
@@ -133,6 +145,12 @@ export const listings = pgTable(
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
   },
   (table) => [
+    foreignKey({
+      name: 'listings_branch_bank_fk',
+      columns: [table.branchId, table.bankId],
+      foreignColumns: [bankBranches.id, bankBranches.bankId],
+    }).onDelete('restrict'),
+    index('listings_branch_idx').on(table.branchId),
     uniqueIndex('listings_reference_no_key').on(table.referenceNo),
     uniqueIndex('listings_slug_key').on(table.slug),
     // Drives the "browse by city / category" filters, which are the hottest queries.
@@ -287,6 +305,7 @@ export type Article = typeof articles.$inferSelect;
 
 export const listingsRelations = relations(listings, ({ one, many }) => ({
   bank: one(banks, { fields: [listings.bankId], references: [banks.id] }),
+  branch: one(bankBranches, { fields: [listings.branchId], references: [bankBranches.id] }),
   city: one(cities, { fields: [listings.cityId], references: [cities.id] }),
   category: one(categories, { fields: [listings.categoryId], references: [categories.id] }),
   images: many(listingImages),

@@ -14,3 +14,12 @@ export function uniqueViolationOn(error: unknown): string | null {
   const { code, constraint } = source as { code?: unknown; constraint?: unknown };
   return code === '23505' && typeof constraint === 'string' ? constraint : null;
 }
+
+/**
+ * Whether `error` is a Postgres foreign-key violation (23503): a delete still referenced by
+ * another row. The service checks first so the admin gets a reason; this catches the race.
+ */
+export function isForeignKeyViolation(error: unknown): boolean {
+  const source = unwrapDatabaseError(error);
+  return typeof source === 'object' && source !== null && (source as { code?: unknown }).code === '23503';
+}

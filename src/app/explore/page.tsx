@@ -47,11 +47,10 @@ export default async function ExplorePage({
 }) {
   const query = readSearchParams(exploreQuerySchema, await searchParams);
 
-  const { results, localities, banks, categories, cityName } = await getExplorePageData(query);
+  const { results, localities, banks, categories, cityName, branchName } = await getExplorePageData(query);
 
-  const heading = cityName
-    ? `${formatCount(results.total)} Bank Auction Properties in ${cityName}`
-    : `${formatCount(results.total)} Bank Auction Properties`;
+  const where = [branchName ? `at ${branchName} branch` : null, cityName ? `in ${cityName}` : null].filter(Boolean).join(' ');
+  const heading = `${formatCount(results.total)} Bank Auction Properties${where ? ` ${where}` : ''}`;
 
   const address = buildExploreHref(query, { page: 1 });
 

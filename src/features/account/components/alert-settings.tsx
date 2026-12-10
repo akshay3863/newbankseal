@@ -18,6 +18,11 @@ const ALERTS = [
     title: 'New listings',
     detail: 'New auctions that match your saved searches. Each search has its own switch too.',
   },
+  {
+    key: 'announcements',
+    title: 'News and offers',
+    detail: 'Occasional news about Bank Seal. Notices about your account and the service are sent either way.',
+  },
 ] as const;
 
 /** Each switch saves by itself and goes back if it could not be saved. */

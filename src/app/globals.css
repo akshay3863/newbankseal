@@ -69,6 +69,14 @@
   --color-action-glyph: #171414;
   --color-action-well: #f0f0f0;
 
+  /* --- Third-party brand colours ---
+     Used only on the share buttons' hover, where the network's own colour says where
+     the link goes. Not for anything of ours. */
+  --color-whatsapp: #25d366;
+  --color-facebook: #1877f2;
+  --color-x-brand: #0f1419;
+  --color-email: #ea4335;
+
   /* --- Semantic aliases --- */
   --color-surface: #ffffff;
   /* The page ground for every route. Warm off-white, not the cool grey the ink ramp

@@ -3,6 +3,7 @@
 import { SendHorizontal } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Card } from '@/components/ui/card';
+import { track } from '@/lib/analytics';
 import { requestApi } from '@/lib/csrf-client';
 import { cn } from '@/lib/cn';
 
@@ -61,6 +62,8 @@ export function AskPanel({
       }
 
       const { answer, grounded } = result.data;
+      // Never the question's text: it is the visitor's own words.
+      track('ask_question', { listing: slug });
       setHistory((previous) => [...previous, { question: trimmed, answer, grounded }]);
       setDraft('');
     } catch {

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ChevronDown, LogOut, Heart, LayoutDashboard, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState, useTransition } from 'react';
+import { track } from '@/lib/analytics';
 import { apiFetch } from '@/lib/csrf-client';
 import { cn } from '@/lib/cn';
 
@@ -32,6 +33,7 @@ export function UserMenu({ name, email, canAdmin }: { name: string; email: strin
 
   const signOut = () => {
     startTransition(async () => {
+      track('sign_out');
       await apiFetch('/api/auth/sign-out', { method: 'POST' });
       // A full load, not a client navigation: the root layout holds this menu and the
       // user's saved listings, and the router would keep both.
@@ -52,6 +54,8 @@ export function UserMenu({ name, email, canAdmin }: { name: string; email: strin
         onClick={() => setOpen((value) => !value)}
         aria-haspopup="menu"
         aria-expanded={open}
+        // The button shows the user's name; analytics gets this instead.
+        data-track-label="Account menu"
         className="flex items-center gap-2 rounded-full border border-border-subtle bg-surface py-1 pr-2 pl-1 transition-colors hover:bg-ink-50"
       >
         <span className="inline-flex size-7 items-center justify-center rounded-full bg-brand-600 text-2xs font-semibold text-white">

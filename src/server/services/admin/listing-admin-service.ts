@@ -12,6 +12,14 @@ import {
 import type { AdminActivity } from '@/domain/admin/activity';
 import type { PaginatedResult } from '@/domain/api';
 import { deriveAuctionStatus, type AuctionEvent } from '@/domain/auction';
+import type { AssetType } from '@/domain/listing';
+import {
+  ASSET_PROFILES,
+  checkListingAttributes,
+  readListingAttributes,
+  roundCoordinate,
+  type ListingAttributes,
+} from '@/domain/listing-attributes';
 import { canTransition, type ListingStatus } from '@/domain/listing-status';
 import { uniqueViolationOn } from '@/lib/database-error';
 import { AppError, conflict, notFound, validationFailed } from '@/lib/errors';
@@ -103,17 +111,27 @@ export async function createListingDraft(
     withTransaction(async (tx) => {
       const cityName = await findCityOrFail(tx, input.cityId);
       await assertCatalog(tx, { bankId: input.bankId, categoryId: input.categoryId ?? null });
+      await assertBranch(tx, input.branchId ?? null, input.bankId);
 
       const base = slugBase(input.title, input.locality ?? null, cityName);
       const slug = nextFreeSlug(base, await repo.findTakenSlugs(tx, base));
 
+      assertLocationPaired(input.latitude ?? null, input.longitude ?? null);
+      const typed = assetTypeColumns(input.assetType, {
+        attributes: checkedAttributes(input.assetType, input.attributes),
+        areaValue: input.areaValue ?? null,
+        areaUnit: input.areaUnit ?? null,
+        buildingName: input.buildingName ?? null,
+      });
+
       const row = await repo.insertListing(tx, {
         ...listingColumns(input),
+        ...typed,
         title: input.title,
         assetType: input.assetType,
         bankId: input.bankId,
         cityId: input.cityId,
-        areaSqft: toSquareFeet(input.areaValue ?? null, input.areaUnit ?? null),
+        areaSqft: toSquareFeet(numberOrNull(typed.areaValue), typed.areaUnit),
         slug,
         referenceNo: newReferenceNo(),
         status: 'draft',
@@ -148,7 +166,27 @@ export async function updateListing(
         throw conflict('This listing was changed by someone else. Reload it to see their changes, then try again.');
       }
 
-      const next = { ...row, ...listingColumns(fields) };
+      // A branch belongs to one bank: moving the listing to another bank drops a branch
+      // the admin did not also change, rather than failing on the composite key.
+      if (fields.bankId !== undefined && fields.bankId !== row.bankId && fields.branchId === undefined && row.branchId !== null) {
+        fields.branchId = null;
+      }
+      const merged = { ...row, ...listingColumns(fields) };
+      // The type decides which other columns mean anything; settle them on the merged row.
+      const typeChanged = fields.assetType !== undefined && fields.assetType !== row.assetType;
+      const typed = assetTypeColumns(merged.assetType, {
+        attributes:
+          fields.attributes !== undefined
+            ? checkedAttributes(merged.assetType, fields.attributes)
+            : typeChanged
+              ? readListingAttributes(merged.assetType, row.attributes)
+              : row.attributes,
+        areaValue: merged.areaValue,
+        areaUnit: merged.areaUnit,
+        buildingName: merged.buildingName,
+      });
+      const next = { ...merged, ...typed };
+      assertLocationPaired(next.latitude, next.longitude);
       if ((next.areaValue === null) !== (next.areaUnit === null)) {
         throw validationFailed({ areaUnit: ['Give the area together with its unit'] });
       }
@@ -160,13 +198,17 @@ export async function updateListing(
         bankId: fields.bankId,
         categoryId: fields.categoryId ?? undefined,
       });
+      if (fields.branchId !== undefined || fields.bankId !== undefined) await assertBranch(tx, merged.branchId, merged.bankId);
       const cityName = fields.cityId ? await findCityOrFail(tx, fields.cityId) : null;
 
-      const changed = Object.keys(fields).filter((key) =>
-        key === 'areaValue'
-          ? differs(numberOrNull(row.areaValue), numberOrNull(next.areaValue))
-          : differs(row[key as keyof typeof row], next[key as keyof typeof next]),
-      );
+      const changedColumn = (key: string) =>
+        NUMERIC_COLUMNS.has(key)
+          ? differs(numberOrNull(row[key as 'areaValue']), numberOrNull(next[key as 'areaValue']))
+          : key === 'attributes'
+            ? !sameAttributes(row.attributes, next.attributes)
+            : differs(row[key as keyof typeof row], next[key as keyof typeof next]);
+      // What the admin sent, plus what changing the type cleared.
+      const changed = [...new Set([...Object.keys(fields), ...Object.keys(typed)])].filter(changedColumn);
 
       let slug = row.slug;
       const frozen = row.publishedAt !== null;
@@ -191,6 +233,7 @@ export async function updateListing(
 
       await repo.updateListingRow(tx, row.id, {
         ...listingColumns(fields),
+        ...typed,
         areaSqft: toSquareFeet(numberOrNull(next.areaValue), next.areaUnit),
         slug,
         updatedAt: new Date(),
@@ -471,15 +514,69 @@ export async function cancelAuctionEvent(
 
 type ListingFields = Omit<UpdateAdminListingInput, 'slug' | 'expectedUpdatedAt'>;
 
-/** Form fields → columns, skipping any field the input leaves out. */
+/** `numeric` columns: written as strings, compared as numbers. */
+const NUMERIC_COLUMNS = new Set(['areaValue', 'latitude', 'longitude']);
+
+/**
+ * Form fields → columns, skipping any field the input leaves out. Attributes are left to
+ * `assetTypeColumns`, which alone may write them.
+ */
 function listingColumns(fields: ListingFields): Partial<NewListing> {
   const columns: Partial<NewListing> = {};
   for (const [key, value] of Object.entries(fields)) {
-    if (value === undefined) continue;
+    if (value === undefined || key === 'attributes') continue;
+    let column: unknown = value;
+    // Coordinates are made imprecise here, whatever the client sent (`COORDINATE_DECIMALS`).
+    if ((key === 'latitude' || key === 'longitude') && typeof value === 'number') column = String(roundCoordinate(value));
     // `numeric` is written as a string so no float formatting reaches the column.
-    (columns as Record<string, unknown>)[key] = key === 'areaValue' && value !== null ? String(value) : value;
+    else if (key === 'areaValue' && value !== null) column = String(value);
+    (columns as Record<string, unknown>)[key] = column;
   }
   return columns;
+}
+
+/** Details checked against the asset type; any problem is a field error under its own key. */
+function checkedAttributes(assetType: AssetType, raw: Readonly<Record<string, unknown>>): ListingAttributes {
+  const { value, issues } = checkListingAttributes(assetType, raw);
+  if (Object.keys(issues).length > 0) throw validationFailed(issues);
+  return value;
+}
+
+/**
+ * The columns an asset type governs. A vehicle or a gold lot has no area or building,
+ * and the detail page does not show them for one; a value left behind from before the
+ * type changed would be stored but invisible, and would still feed `area_sqft` sorting.
+ * So they are cleared rather than kept.
+ */
+type AreaUnit = NonNullable<NewListing['areaUnit']>;
+
+function assetTypeColumns(
+  assetType: AssetType,
+  values: {
+    attributes: ListingAttributes;
+    areaValue: string | number | null;
+    areaUnit: AreaUnit | null;
+    buildingName: string | null;
+  },
+): { attributes: ListingAttributes; areaValue: string | null; areaUnit: AreaUnit | null; buildingName: string | null } {
+  const profile = ASSET_PROFILES[assetType];
+  return {
+    attributes: values.attributes,
+    areaValue: profile.usesArea && values.areaValue !== null ? String(values.areaValue) : null,
+    areaUnit: profile.usesArea ? values.areaUnit : null,
+    buildingName: profile.usesBuilding ? values.buildingName : null,
+  };
+}
+
+function assertLocationPaired(latitude: unknown, longitude: unknown): void {
+  if ((latitude === null || latitude === undefined) !== (longitude === null || longitude === undefined)) {
+    throw validationFailed({ latitude: ['Give both the latitude and the longitude, or pick the point on the map'] });
+  }
+}
+
+function sameAttributes(a: ListingAttributes, b: ListingAttributes): boolean {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return [...keys].every((key) => a[key] === b[key]);
 }
 
 const SQFT_PER_UNIT = { sqft: 1, sqyd: 9, sqm: 10.763_910_4, acre: 43_560, hectare: 107_639.104 } as const;
@@ -572,6 +669,13 @@ async function assertCatalog(tx: WriteTx, ids: { bankId?: string; categoryId?: s
     errors.categoryId = ['Choose a category from the list'];
   }
   if (Object.keys(errors).length > 0) throw validationFailed(errors);
+}
+
+/** A branch, when given, must be one of the listing's bank's: the database enforces it too. */
+async function assertBranch(tx: WriteTx, branchId: string | null, bankId: string): Promise<void> {
+  if (branchId && !(await repo.branchOfBank(tx, branchId, bankId))) {
+    throw validationFailed({ branchId: ["Choose one of this bank's branches"] });
+  }
 }
 
 function assertVerifiedInPast(verifiedAt: Date | null, now: Date): void {

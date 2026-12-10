@@ -216,6 +216,20 @@ const OFFICE = [photo('1497366216548-37526070297c'), photo('1497366811353-687074
 const SHOP = [photo('1441986300917-64674bd600d8')];
 const LAND = [photo('1500382017468-9049fed747ef')];
 
+/**
+ * Stock photographs by asset type, for the demo's "Add sample photographs" action, so a
+ * gallery can be tested where Cloudinary uploads are switched off (`npm run dev:demo`).
+ */
+export const SAMPLE_PHOTOS_BY_ASSET_TYPE: Readonly<Record<SeedCategory['assetType'], readonly string[]>> = {
+  residential: PROPERTY_IMAGES.slice(0, 4),
+  commercial: [...OFFICE, ...SHOP],
+  industrial: [...FACTORY, ...WAREHOUSE],
+  land: [...LAND, PROPERTY_IMAGES[4]],
+  vehicle: CARS,
+  machinery: FACTORY,
+  gold: GOLD,
+};
+
 const VEHICLES: ReadonlyArray<{ title: string; price: number; images: readonly string[] }> = [
   { title: 'Maruti Suzuki Swift, 2019', price: 385_000, images: CARS },
   { title: 'Tata 407 Goods Carrier, 2017', price: 540_000, images: TRUCKS },

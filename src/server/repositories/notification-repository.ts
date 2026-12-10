@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, asc, desc, eq, gte, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { db } from '@/db/client';
 import {
   banks,
@@ -43,8 +43,9 @@ export async function suppress(emails: readonly string[], reason: 'bounce' | 'co
 
 export interface DeliveryKey {
   userId: string;
-  eventType: 'auction_reminder' | 'saved_search_digest';
+  eventType: 'auction_reminder' | 'saved_search_digest' | 'broadcast_email' | 'broadcast_push';
   idempotencyKey: string;
+  broadcastId?: string;
 }
 
 /**
@@ -84,11 +85,12 @@ export async function finishDelivery(
     .where(eq(notificationDeliveries.id, id));
 }
 
+/** Emails only: the limit it serves is the mail provider's, and browser notifications are not mail. */
 export async function countSentSince(since: Date): Promise<number> {
   const [row] = await db
     .select({ total: sql<number>`count(*)::int` })
     .from(notificationDeliveries)
-    .where(gte(notificationDeliveries.sentAt, since));
+    .where(and(gte(notificationDeliveries.sentAt, since), ne(notificationDeliveries.eventType, 'broadcast_push')));
   return row?.total ?? 0;
 }
 

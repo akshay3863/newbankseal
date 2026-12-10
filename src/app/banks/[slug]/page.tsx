@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { BankLogo } from '@/components/ui/bank-logo';
+import { BankProfileCards } from '@/features/explore/components/bank-profile';
 import { InventoryPage } from '@/features/explore/components/inventory-page';
 import { readSearchParams, type SearchParams } from '@/lib/search-params';
 import { inventoryMetadata } from '@/lib/seo/inventory-metadata';
@@ -48,6 +49,7 @@ export default async function BankPage(props: Props) {
       relatedTitle="Cities"
       relatedHref={(city) => `/explore?bank=${bank.slug}&city=${city}`}
       filterHref={`/explore?bank=${bank.slug}`}
+      profile={<BankProfileCards bank={bank} />}
     />
   );
 }

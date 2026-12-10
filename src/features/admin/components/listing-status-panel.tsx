@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/form-alert';
-import { PUBLISH_BLOCKER_LABEL, type AdminListingDetail } from '@/domain/admin/listing';
+import { LISTING_GAP, PUBLISH_BLOCKER_LABEL, type AdminListingDetail } from '@/domain/admin/listing';
 import type { ListingStatus } from '@/domain/listing-status';
 import { useApiRequest } from '@/lib/use-api-request';
 import type { ListingStatusAction } from '@/lib/validation/admin-listing';
@@ -70,6 +70,25 @@ export function ListingStatusPanel({ listing }: { listing: AdminListingDetail })
           </ul>
         </div>
       ) : null}
+
+      {listing.gaps.length > 0 ? (
+        <div className="text-sm text-ink-600">
+          <p className="font-medium text-ink-800">
+            {listing.status === 'PUBLISHED' ? 'Missing from the public page:' : 'Recommended, so no section of the page is empty:'}
+          </p>
+          <ul className="mt-1.5 list-disc space-y-1 pl-5">
+            {listing.gaps.map((gap) => (
+              <li key={gap}>
+                <a href={`#${LISTING_GAP[gap].section}`} className="text-brand-600 hover:underline">
+                  {LISTING_GAP[gap].label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <p className="text-sm text-success-500">Every detail is filled in.</p>
+      )}
 
       <div className="flex flex-col gap-2">
         {ACTIONS[listing.status].map((action) => (

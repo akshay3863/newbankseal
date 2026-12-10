@@ -17,6 +17,16 @@ export async function storePublicFile(session: Session, file: UploadedFile): Pro
 }
 
 /**
+ * A bank's logo. Images only, and public like an article's: it is shown on every listing
+ * from the bank. Saved into the bank as `/files/<id>`, which is what keeps the purge off it.
+ */
+export async function storeBankLogo(session: Session, file: UploadedFile): Promise<FileLink> {
+  requirePermission(session, 'bank:manage');
+  const id = await repo.insertFile({ ownerId: session.user.id, name: file.name, contentType: file.type, isPrivate: false, data: file.data });
+  return { id, name: file.name };
+}
+
+/**
  * A CV. Replaces any the person uploaded and didn't send, so one account can never hold more
  * than one unused file.
  */

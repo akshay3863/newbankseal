@@ -25,10 +25,7 @@ const SIDE_SLOTS = 3;
 export function ListingGallery({ images, title }: { images: ListingImageItem[]; title: string }) {
   const [openAt, setOpenAt] = useState<number | null>(null);
 
-  if (images.length === 0) {
-    return <div className="h-64 w-full rounded-card bg-ink-100 sm:h-80" aria-hidden="true" />;
-  }
-
+  // No photographs, no gallery: an empty placeholder box only pushes the details down.
   const [lead, ...rest] = images;
   if (!lead) return null;
 

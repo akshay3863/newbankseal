@@ -13,6 +13,7 @@
 import type { PaginatedResult } from './api';
 import type { AuctionEvent, AuctionStatus } from './auction';
 import type { FileLink } from './job';
+import type { ListingAttributes } from './listing-attributes';
 import type { RichNode } from './rich-text';
 
 export type AssetType = 'residential' | 'commercial' | 'industrial' | 'vehicle' | 'machinery' | 'gold' | 'land';
@@ -86,6 +87,8 @@ export interface ListingFilters {
   state?: string;
   /** Bank slug. */
   bank?: string;
+  /** Branch slug, within `bank`. */
+  branch?: string;
   /** Category slug — 02's `type`. */
   category?: string;
   possession?: PossessionType;
@@ -333,6 +336,11 @@ export interface ListingDetail {
   /** Area exactly as the auction notice quotes it, e.g. "144.093 Sq Yards". */
   areaLabel: string | null;
   areaSqft: number | null;
+  /**
+   * Details that depend on the asset type (`ASSET_PROFILES`), already reduced to the keys
+   * that fit `assetType`. Public: nothing declared there identifies the exact asset.
+   */
+  attributes: ListingAttributes;
 
   reservePriceInr: number;
   emdAmountInr: number;

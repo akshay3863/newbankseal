@@ -77,6 +77,7 @@ export const updateNotificationPreferenceSchema = z
   .object({
     auctionReminders: z.boolean().optional(),
     savedSearchDigests: z.boolean().optional(),
+    announcements: z.boolean().optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, { message: 'Nothing to update' });
@@ -86,9 +87,25 @@ export const savedListingsQuerySchema = z.object({
   perPage: z.coerce.number().int().min(1).max(50).default(12),
 });
 
+const base64url = (max: number) => z.string().min(1).max(max).regex(/^[A-Za-z0-9_-]+=*$/);
+
+/**
+ * A browser's push subscription, as `PushSubscription.toJSON()` gives it. The endpoint is
+ * also checked against the known push services on the server (`isAllowedPushEndpoint`).
+ */
+export const pushSubscriptionSchema = z
+  .object({
+    endpoint: z.string().url().max(1000),
+    keys: z.object({ p256dh: base64url(200), auth: base64url(100) }).strict(),
+  })
+  .strict();
+
+export const pushEndpointSchema = z.object({ endpoint: z.string().url().max(1000) }).strict();
+
 /** The signature inside is checked by the server; this only bounds what it has to read. */
 export const unsubscribeQuerySchema = z.object({ token: z.string().max(200).optional() });
 
 export type CreateSavedSearchInput = z.infer<typeof createSavedSearchSchema>;
 export type UpdateSavedSearchInput = z.infer<typeof updateSavedSearchSchema>;
 export type UpdateNotificationPreferenceInput = z.infer<typeof updateNotificationPreferenceSchema>;
+export type PushSubscriptionInput = z.infer<typeof pushSubscriptionSchema>;

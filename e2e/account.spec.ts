@@ -26,7 +26,7 @@ test('a new user saves a property and sets up alerts', async ({ page }) => {
   await page.getByRole('button', { name: 'Save search' }).click();
   await expect(page.getByText('Daily email')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Email alerts' }).click();
+  await page.getByRole('link', { name: 'Notifications' }).click();
   const reminders = page.getByRole('switch', { name: /Auction reminders/ });
   await expect(reminders).not.toBeChecked();
   await reminders.click();

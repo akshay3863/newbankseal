@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bell, Briefcase, Building2, FileUser, Gavel, Heart, LayoutDashboard, Mail, MapPin, MessageSquare, Newspaper, Search, Settings, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, Bell, Briefcase, Building2, FileUser, Gavel, Heart, LayoutDashboard, Mail, MapPin, MessageSquare, Newspaper, Search, Settings, Users, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 /** Defined here because icons are components, which a Server Component cannot pass down. */
 const SECTIONS = {
   admin: [
     { href: '/admin', label: 'Overview', icon: LayoutDashboard },
+    { href: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
     { href: '/admin/listings', label: 'Listings', icon: Gavel },
     { href: '/admin/banks', label: 'Banks', icon: Building2 },
     { href: '/admin/locations', label: 'Locations', icon: MapPin },
@@ -17,13 +18,13 @@ const SECTIONS = {
     { href: '/admin/jobs', label: 'Jobs', icon: Briefcase },
     { href: '/admin/applications', label: 'Applications', icon: FileUser },
     { href: '/admin/messages', label: 'Messages', icon: MessageSquare },
-    { href: '/admin/notifications', label: 'Emails', icon: Mail },
+    { href: '/admin/notifications', label: 'Notifications', icon: Mail },
   ],
   account: [
     { href: '/account', label: 'Overview', icon: LayoutDashboard },
     { href: '/account/saved-properties', label: 'Saved properties', icon: Heart },
     { href: '/account/saved-searches', label: 'Saved searches', icon: Search },
-    { href: '/account/notifications', label: 'Email alerts', icon: Bell },
+    { href: '/account/notifications', label: 'Notifications', icon: Bell },
     { href: '/account/applications', label: 'Job applications', icon: Briefcase },
     { href: '/account/settings', label: 'Settings', icon: Settings },
   ],

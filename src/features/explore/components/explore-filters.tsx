@@ -95,6 +95,8 @@ export function ExploreFilters({
         {query.state ? <input type="hidden" name="state" value={query.state} /> : null}
         {query.tag ? <input type="hidden" name="tag" value={query.tag} /> : null}
         {query.possession ? <input type="hidden" name="possession" value={query.possession} /> : null}
+        {/* Only matches while the bank is unchanged; under another bank the search ignores it. */}
+        {query.bank && query.branch ? <input type="hidden" name="branch" value={query.branch} /> : null}
         {query.sort !== 'newest' ? <input type="hidden" name="sort" value={query.sort} /> : null}
 
         <div className="flex flex-col gap-2.5 sm:flex-row">

@@ -4,6 +4,7 @@ import { and, asc, desc, eq, gt, gte, ilike, inArray, isNull, lte, ne, or, sql, 
 import { db } from '@/db/client';
 import {
   auctions,
+  bankBranches,
   banks,
   categories,
   cities,
@@ -29,6 +30,7 @@ import {
   type SavedListingCard,
 } from '@/domain/listing';
 import { AREA_UNIT_LABEL } from '@/domain/listing';
+import { readListingAttributes } from '@/domain/listing-attributes';
 import { displayAuction, displayAuctionColumn, displayAuctionJoin } from './auction-sql';
 
 /**
@@ -266,6 +268,13 @@ export async function searchListings(params: ListingSearchParams, now = new Date
   if (params.city) filters.push(eq(cities.slug, params.city));
   if (params.state) filters.push(sql`${stateSlug(cities.state)} = ${params.state}`);
   if (params.bank) filters.push(eq(banks.slug, params.bank));
+  // Ignored without a bank, since "ring-road" is a branch of many banks, and ignored when
+  // the bank has no such branch: switching banks in the filter form carries the branch
+  // along, and that should widen to the new bank, not empty the page.
+  if (params.bank && params.branch) {
+    filters.push(sql`(${listings.branchId} in (select b.id from ${bankBranches} b where b.slug = ${params.branch} and b.bank_id = ${banks.id})
+      or not exists (select 1 from ${bankBranches} b where b.slug = ${params.branch} and b.bank_id = ${banks.id}))`);
+  }
   if (params.category) filters.push(eq(categories.slug, params.category));
   if (params.possession) filters.push(eq(listings.possessionType, params.possession));
   if (params.minReserveInr !== undefined) {
@@ -576,6 +585,7 @@ export async function findListingBySlug(
       areaSqft: listings.areaSqft,
       areaValue: listings.areaValue,
       areaUnit: listings.areaUnit,
+      attributes: listings.attributes,
       legacyPreviousReservePaise: listings.previousReservePricePaise,
       borrowerName: listings.borrowerName,
       latitude: listings.latitude,
@@ -650,6 +660,7 @@ export async function findListingBySlug(
     propertyTypeLabel: row.categoryName ?? ASSET_TYPE_FALLBACK[row.assetType],
     areaLabel: formatAreaLabel(row.areaValue, row.areaUnit),
     areaSqft: row.areaSqft,
+    attributes: readListingAttributes(row.assetType, row.attributes),
     reservePriceInr: auction.reservePriceInr,
     emdAmountInr: auction.emdAmountInr,
     bidIncrementInr: auction.bidIncrementInr,

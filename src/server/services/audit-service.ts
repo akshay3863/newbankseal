@@ -44,8 +44,13 @@ export type AuditAction =
   | 'media.deleted'
   | 'bank.created'
   | 'bank.updated'
+  | 'bank.deleted'
+  | 'branch.created'
+  | 'branch.updated'
+  | 'branch.deleted'
   | 'location.created'
   | 'location.updated'
+  | 'location.deleted'
   | 'article.saved'
   | 'article.deleted'
   | 'job.saved'
@@ -57,7 +62,9 @@ export type AuditAction =
   /** First super admin created by the provisioning CLI (03). */
   | 'admin.provisioned'
   | 'user.role_changed'
-  | 'user.suspended';
+  | 'user.suspended'
+  /** An admin sent a message to many users. */
+  | 'notification.broadcast';
 
 export interface AuditEntry {
   action: AuditAction;

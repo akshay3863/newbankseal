@@ -2,8 +2,9 @@ import 'server-only';
 
 import { unstable_cache } from 'next/cache';
 import type { BankFacet, CityFacet, InventoryFacts, ListingSearchResult, LocationIndex } from '@/domain/listing';
+import type { BankProfile } from '@/domain/bank-branch';
 import {
-  findBank,
+  findBankProfile,
   findBanks,
   findCategories,
   findCity,
@@ -49,8 +50,8 @@ export interface InventoryPageData {
 export async function getBankPage(
   slug: string,
   page: number,
-): Promise<(InventoryPageData & { bank: Omit<BankFacet, 'listingCount'> }) | null> {
-  const bank = await findBank(slug);
+): Promise<(InventoryPageData & { bank: BankProfile }) | null> {
+  const bank = await findBankProfile(slug);
   if (!bank) return null;
   const [results, facts] = await Promise.all([searchListings({ bank: slug, page, sort: 'soonest' }), findInventoryFacts({ bank: slug })]);
   return { bank, results, facts };

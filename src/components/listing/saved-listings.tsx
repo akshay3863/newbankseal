@@ -44,7 +44,8 @@ export function SavedListingsProvider({ initialIds, children }: { initialIds: st
       : apiFetch(`/api/me/saved-listings/${listingId}`, { method: 'DELETE' })
     ).catch(() => null);
     if (response?.ok) {
-      if (save) track('save_property');
+      const slug = listingPath.split('/').pop();
+      track(save ? 'save_property' : 'unsave_property', slug ? { listing: slug } : {});
       return;
     }
     mark(listingId, !save);
@@ -95,8 +96,10 @@ export function ShareButton({
     try {
       if (navigator.share) {
         await navigator.share({ title: listing.title, url });
+        track('share', { method: 'native', listing: listing.slug });
       } else {
         await navigator.clipboard.writeText(url);
+        track('share', { method: 'copy_link', listing: listing.slug });
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       }
