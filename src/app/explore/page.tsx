@@ -1,6 +1,8 @@
 import { Fragment } from 'react';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
 import { TrackView } from '@/components/layout/analytics';
 import { Container } from '@/components/ui/container';
@@ -14,7 +16,8 @@ import { clientEnv } from '@/lib/env';
 import { formatCount } from '@/lib/format';
 import { readSearchParams, type SearchParams } from '@/lib/search-params';
 import { exploreQuerySchema } from '@/lib/validation/listing';
-import { getExplorePageData } from '@/server/services/explore-service';
+import { getCurrentSession } from '@/server/auth/current-user';
+import { getExplorePageData, resolveDefaultLocation } from '@/server/services/explore-service';
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }): Promise<Metadata> {
   const query = readSearchParams(exploreQuerySchema, await searchParams);
@@ -47,7 +50,15 @@ export default async function ExplorePage({
 }) {
   const query = readSearchParams(exploreQuerySchema, await searchParams);
 
-  const { results, localities, banks, categories, cityName, branchName } = await getExplorePageData(query);
+  // No place chosen: start in the visitor's own city, as a real filter in the URL, so it
+  // shows as selected and the dropdowns and chips can change or remove it.
+  if (!query.city && !query.state && query.loc !== 'all') {
+    const [session, requestHeaders] = await Promise.all([getCurrentSession(), headers()]);
+    const place = await resolveDefaultLocation(session, networkCity(requestHeaders));
+    if (place) redirect(buildExploreHref(query, { city: place.city, state: place.state, page: 1 }));
+  }
+
+  const { results, localities, banks, categories, cityName, branchName, locations } = await getExplorePageData(query);
 
   const where = [branchName ? `at ${branchName} branch` : null, cityName ? `in ${cityName}` : null].filter(Boolean).join(' ');
   const heading = `${formatCount(results.total)} Bank Auction Properties${where ? ` ${where}` : ''}`;
@@ -73,7 +84,7 @@ export default async function ExplorePage({
       <h1 className="mt-block font-display text-h4 font-extrabold text-ink-900">{heading}</h1>
 
       <div className="mt-5">
-        <ExploreFilters query={query} banks={banks} categories={categories} />
+        <ExploreFilters query={query} banks={banks} categories={categories} locations={locations} />
       </div>
 
       <div className="mt-block grid gap-block lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
@@ -114,6 +125,21 @@ export default async function ExplorePage({
       </div>
     </Container>
   );
+}
+
+/**
+ * The city Vercel's IP geolocation puts the request in, inside India. A client off Vercel
+ * could forge the header; that only chooses which public city the page opens on.
+ */
+function networkCity(requestHeaders: Headers): string | null {
+  const country = requestHeaders.get('x-vercel-ip-country');
+  const raw = requestHeaders.get('x-vercel-ip-city');
+  if (!raw || (country && country !== 'IN')) return null;
+  try {
+    return decodeURIComponent(raw).slice(0, 80);
+  } catch {
+    return null;
+  }
 }
 
 function EmptyState() {

@@ -6,6 +6,8 @@ export const siteConfig = {
   name: "Bank Seal",
   /** Rendered in the header/footer lockup. */
   wordmark: "BANK SEAL",
+  /** The public domain, as named in legal text such as the footer disclaimer. */
+  domain: "banksealproperty.com",
   tagline:
     "Verified bank-seized and SARFAESI auction assets, in one marketplace.",
   description:

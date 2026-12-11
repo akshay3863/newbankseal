@@ -78,7 +78,7 @@ async function addDemoStates(db: ReturnType<typeof drizzle<typeof schema>>): Pro
   await db.insert(users).values({ ...account, email: DEMO_ADMIN, emailNormalized: DEMO_ADMIN, fullName: 'Demo Admin', role: 'admin' });
   const [buyer] = await db
     .insert(users)
-    .values({ ...account, email: DEMO_USER, emailNormalized: DEMO_USER, fullName: 'Demo Buyer', phone: '+919876543210' })
+    .values({ ...account, email: DEMO_USER, emailNormalized: DEMO_USER, fullName: 'Demo Buyer', phone: '+919876543210', city: 'Pune', state: 'Maharashtra' })
     .returning({ id: users.id });
 
   const rows = await db.select({ id: listings.id, referenceNo: listings.referenceNo, bankId: listings.bankId }).from(listings).orderBy(listings.referenceNo);

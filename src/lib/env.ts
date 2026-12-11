@@ -109,6 +109,22 @@ const clientSchema = z.object({
     .regex(/^G-[A-Z0-9]{4,}$/)
     .optional()
     .catch(undefined),
+
+  /**
+   * Firebase web app, used for Google sign-in.
+   * These are public identifiers, not secrets: Firebase expects them in the browser, and
+   * what protects the project is its authorised domains and the server checking every
+   * token it is handed (`firebase-token.ts`). Optional as a set — see `firebaseWebConfig`.
+   */
+  NEXT_PUBLIC_FIREBASE_API_KEY: z.string().trim().min(1).optional().catch(undefined),
+  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: z.string().trim().min(1).optional().catch(undefined),
+  NEXT_PUBLIC_FIREBASE_PROJECT_ID: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9-]{4,40}$/)
+    .optional()
+    .catch(undefined),
+  NEXT_PUBLIC_FIREBASE_APP_ID: z.string().trim().min(1).optional().catch(undefined),
 });
 
 export type ServerEnv = z.infer<typeof serverSchema>;
@@ -200,7 +216,32 @@ export const clientEnv: ClientEnv = clientSchema.parse({
   NEXT_PUBLIC_APP_URL: resolvePublicAppUrl(),
   // Written out in full so Next can inline it into client bundles.
   NEXT_PUBLIC_GA_MEASUREMENT_ID: process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID,
+  NEXT_PUBLIC_FIREBASE_API_KEY: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  NEXT_PUBLIC_FIREBASE_PROJECT_ID: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  NEXT_PUBLIC_FIREBASE_APP_ID: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 });
+
+export interface FirebaseWebConfig {
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+  appId: string;
+}
+
+/**
+ * The Firebase web config, or null unless all four values are set. Half a config would
+ * load the SDK and then fail in Google's popup, which is worse than not offering it.
+ */
+export function firebaseWebConfig(): FirebaseWebConfig | null {
+  const {
+    NEXT_PUBLIC_FIREBASE_API_KEY: apiKey,
+    NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: authDomain,
+    NEXT_PUBLIC_FIREBASE_PROJECT_ID: projectId,
+    NEXT_PUBLIC_FIREBASE_APP_ID: appId,
+  } = clientEnv;
+  return apiKey && authDomain && projectId && appId ? { apiKey, authDomain, projectId, appId } : null;
+}
 
 /** Search Console's HTML-tag token. Read directly, so a missing secret elsewhere can't hide it. */
 export const googleSiteVerification = process.env.GOOGLE_SITE_VERIFICATION?.trim() || undefined;

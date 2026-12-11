@@ -58,8 +58,32 @@ const cloudinaryCloud = parseCloudinaryUrl(process.env.CLOUDINARY_URL)?.cloudNam
 /** Google Analytics, when configured, on the pages that load it (`analytics.tsx`). */
 const analyticsConfigured = Boolean(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID);
 
+/**
+ * Firebase Auth, on the two pages that use it, for Google's sign-in popup. Its iframe
+ * comes from our project's auth domain; its API calls go to Identity Toolkit and the
+ * token service. Kept off every other page, so injected script elsewhere cannot use them.
+ */
+const firebaseAuthDomain = /^[a-z0-9.-]+$/i.test(process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ?? '')
+  ? process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+  : null;
+
+function isFirebaseAuthPath(pathname: string): boolean {
+  return pathname === '/sign-in' || pathname === '/sign-up';
+}
+
 function buildCsp(nonce: string, pathname: string): string {
   const google = analyticsConfigured && !isAdminPath(pathname);
+  const firebase = firebaseAuthDomain && isFirebaseAuthPath(pathname);
+  const firebaseScripts = firebase ? ' https://apis.google.com' : '';
+  // The SDK also reads the project's config (its authorised domains) from
+  // www.googleapis.com and apis.google.com; blocking either surfaces in the browser as a
+  // bare `auth/network-request-failed`, with no hint that the policy is the cause.
+  const firebaseConnect = firebase
+    ? ' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com'
+    : '';
+  const firebaseFrames = firebase
+    ? [`frame-src https://${firebaseAuthDomain}`]
+    : [];
   const googleHosts = google ? ' https://*.google-analytics.com https://*.googletagmanager.com' : '';
   // Media is served from our own cloud only, never from Cloudinary at large.
   const cloudinaryImages = cloudinaryCloud ? ` https://res.cloudinary.com/${cloudinaryCloud}/` : '';
@@ -74,13 +98,14 @@ function buildCsp(nonce: string, pathname: string): string {
     // strict-dynamic lets Next's nonce'd bootstrap load its own chunks; the host
     // allow-list is ignored by browsers that honour strict-dynamic and acts as a
     // fallback for those that don't.
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${google ? ' https://www.googletagmanager.com' : ''} ${isProduction ? '' : "'unsafe-eval'"}`.trim(),
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${google ? ' https://www.googletagmanager.com' : ''}${firebaseScripts} ${isProduction ? '' : "'unsafe-eval'"}`.trim(),
     // Next injects inline <style> for critical CSS; a nonce is not threaded through
     // those, so 'unsafe-inline' is required for styles specifically. Scripts remain strict.
     `style-src 'self' 'unsafe-inline'`,
     `img-src 'self' blob: data: https://images.unsplash.com https://tile.openstreetmap.org${cloudinaryImages}${googleHosts}`,
     `font-src 'self' data:`,
-    `connect-src 'self'${adminUploads}${googleHosts}${google ? ' https://*.analytics.google.com' : ''}${isProduction ? '' : ' ws: http://localhost:*'}`,
+    `connect-src 'self'${adminUploads}${googleHosts}${google ? ' https://*.analytics.google.com' : ''}${firebaseConnect}${isProduction ? '' : ' ws: http://localhost:*'}`,
+    ...firebaseFrames,
     `object-src 'none'`,
     `base-uri 'none'`,
     `form-action 'self'`,

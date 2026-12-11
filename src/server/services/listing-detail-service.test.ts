@@ -21,13 +21,15 @@ describe('canViewProtectedDetails', () => {
   });
 
   it('takes them back from ordinary users once paid plans go on sale', () => {
-    const original = siteConfig.paidPlans;
-    siteConfig.paidPlans = true;
+    // `as const` makes it read-only to the compiler only; the object is not frozen.
+    const config = siteConfig as { paidPlans: boolean };
+    const original = config.paidPlans;
+    config.paidPlans = true;
     try {
       expect(canViewProtectedDetails(sessionAs('buyer'))).toBe(false);
       expect(canViewProtectedDetails(sessionAs('admin'))).toBe(true);
     } finally {
-      siteConfig.paidPlans = original;
+      config.paidPlans = original;
     }
   });
 });

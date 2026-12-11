@@ -53,6 +53,25 @@ export function SiteFooter() {
         </div>
       </Container>
 
+      {/* On every page, not only the listings: a buyer can land anywhere from a search
+          result, and the limits of what the site vouches for apply to all of it. */}
+      <div className="border-t border-white/15">
+        {/* 11px and full width: at desktop widths the whole notice fits in two to three
+            lines, so it informs without pushing the footer's own links out of view. */}
+        <Container className="py-3">
+          <p className="text-2xs leading-snug text-white/60">
+            <strong className="font-semibold text-white">Disclaimer:</strong> {siteConfig.name} ({siteConfig.domain})
+            is an information platform that brings together auction notices published by banks and financial
+            institutions. It does not conduct, facilitate or take part in any auction. All property details, reserve
+            prices and auction terms are provided by the respective banks and sellers, who are solely responsible for
+            them. {siteConfig.name} does not guarantee the accuracy or completeness of any listing, the outcome of any
+            auction, or the title, possession or encumbrance status of any property. Before bidding, check every
+            detail against the bank&apos;s official auction notice and carry out your own legal and financial due
+            diligence.
+          </p>
+        </Container>
+      </div>
+
       <div className="bg-ink-950">
         <Container className="flex flex-col items-center justify-between gap-4 py-4 sm:flex-row">
           <p className="text-xs text-white/60">

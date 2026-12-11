@@ -15,7 +15,7 @@ import {
   type StateFacet,
 } from '@/domain/listing';
 import { displayAuctionColumn, displayAuctionJoin } from './auction-sql';
-import { openScope } from './listing-repository';
+import { openScope, publicScope } from './listing-repository';
 
 /**
  * Reference data for filters and the homepage, each with how many auctions it leads to.
@@ -56,6 +56,49 @@ export async function findCitiesWithListings(limit = 24, categorySlug?: string, 
     .innerJoin(open, eq(open.ownerId, cities.id))
     .orderBy(desc(open.total), asc(cities.name))
     .limit(clamp(limit, 24, 100));
+}
+
+/** A city with open auctions, and the middle of the ones that carry coordinates. */
+export interface CityCentre extends CityFacet {
+  latitude: number | null;
+  longitude: number | null;
+}
+
+/**
+ * Every city with open auctions, with the average position of its listings.
+ *
+ * The centre is derived from our own inventory rather than a geocoding service, so
+ * resolving a visitor's position to a city sends their coordinates nowhere else. It is
+ * only ever used to pick the nearest city, for which an average of approximate listing
+ * pins is ample. A city whose listings have no coordinates gets a null centre and can
+ * still be matched by name.
+ */
+export async function findOpenCityCentres(now = new Date()): Promise<CityCentre[]> {
+  const open = openAuctionsBy(listings.cityId, now);
+  const rows = await db
+    .select({
+      slug: cities.slug,
+      name: cities.name,
+      state: cities.state,
+      listingCount: open.total,
+      latitude: sql<string | null>`(
+        select avg(${listings.latitude})::text from ${listings}
+        where ${listings.cityId} = ${cities.id} and ${publicScope()} and ${listings.latitude} is not null
+      )`,
+      longitude: sql<string | null>`(
+        select avg(${listings.longitude})::text from ${listings}
+        where ${listings.cityId} = ${cities.id} and ${publicScope()} and ${listings.longitude} is not null
+      )`,
+    })
+    .from(cities)
+    .innerJoin(open, eq(open.ownerId, cities.id))
+    .orderBy(desc(open.total), asc(cities.name));
+
+  return rows.map((row) => ({
+    ...row,
+    latitude: row.latitude === null ? null : Number(row.latitude),
+    longitude: row.longitude === null ? null : Number(row.longitude),
+  }));
 }
 
 export async function findPopularCities(limit = 12, now = new Date()): Promise<CityFacet[]> {

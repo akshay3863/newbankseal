@@ -143,6 +143,13 @@ const nextConfig: NextConfig = {
       { source: '/api/:path*', headers: [{ key: 'Cache-Control', value: NO_STORE }] },
       ...SENSITIVE_PAGES.map((source) => ({ source, headers: [{ key: 'Cache-Control', value: NO_STORE }] })),
       { source: '/images/:path*', headers: [{ key: 'Cache-Control', value: PUBLIC_IMAGE_CACHE }] },
+      // Google's sign-in popup reports back to the page that opened it, which a strict
+      // `same-origin` opener policy forbids. Relaxed only where the popup is used (Firebase
+      // documents `same-origin-allow-popups` for this); every other page keeps the default.
+      ...['/sign-in', '/sign-up'].map((source) => ({
+        source,
+        headers: [{ key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' }],
+      })),
       // Checked on every visit, so a change to the service worker reaches browsers at once.
       { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
       // Shown inside other sites' pages — webmail, and the notification centre — so they may

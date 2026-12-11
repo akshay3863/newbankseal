@@ -423,3 +423,17 @@ export const NEARBY_CATEGORY_ORDER: readonly NearbyCategory[] = [
   'restaurant',
   'banking',
 ];
+
+/**
+ * Where a visitor's "local" city came from. `device` is the browser's own position, sent
+ * only after the visitor asks for it; `network` is the hosting edge's guess from the IP
+ * address; `default` means neither matched a city with open auctions.
+ */
+export type LocalCitySource = 'device' | 'network' | 'default';
+
+/** The homepage's city-aware hero line and "Latest Listings" rail. */
+export interface LocalListings {
+  city: CityFacet;
+  source: LocalCitySource;
+  listings: ListingCard[];
+}

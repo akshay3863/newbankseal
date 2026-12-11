@@ -78,6 +78,13 @@
       "when": 1796925603449,
       "tag": "0010_bank_branch_email",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796975359418,
+      "tag": "0011_user_location",
+      "breakpoints": true
     }
   ]
 }

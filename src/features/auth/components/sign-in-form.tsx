@@ -6,8 +6,11 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { GoogleGlyph } from '@/components/ui/store-glyphs';
 import { markStaffBrowser, track } from '@/lib/analytics';
 import { requestApi } from '@/lib/csrf-client';
+import type { FirebaseWebConfig } from '@/lib/env';
+import { clearFirebaseUser, firebaseErrorMessage, proveGoogleAccount } from '@/lib/firebase-client';
 import { siteConfig } from '@/lib/site-config';
 import { isSafeRedirectPath, signInSchema } from '@/lib/validation/auth';
 import { FormAlert } from '@/components/ui/form-alert';
@@ -21,8 +24,9 @@ import { PasswordInput } from './password-input';
  * re-validates everything. The form never reports whether an address exists: a failed
  * attempt always renders the same sentence.
  */
-export function SignInForm({ next }: { next?: string }) {
+export function SignInForm({ next, firebase }: { next?: string; firebase: FirebaseWebConfig | null }) {
   const [pending, setPending] = useState(false);
+  const [googlePending, setGooglePending] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
 
@@ -74,6 +78,52 @@ export function SignInForm({ next }: { next?: string }) {
     }
   }
 
+  /**
+   * "Continue with Google": Firebase opens Google's popup and returns an ID token, which
+   * the server verifies. Without an account, the user goes on to finish sign-up, keeping
+   * the Google sign-in in Firebase so that page can prove the address too.
+   */
+  async function onGoogle() {
+    if (!firebase || pending || googlePending) return;
+    setFormError(null);
+    setGooglePending(true);
+    try {
+      let idToken: string;
+      try {
+        ({ idToken } = await proveGoogleAccount(firebase));
+      } catch (error) {
+        setFormError(firebaseErrorMessage(error));
+        return;
+      }
+
+      const result = await requestApi<{ status: 'signed_in' | 'needs_registration'; redirectTo?: string }>(
+        '/api/auth/google',
+        { method: 'POST', body: JSON.stringify({ idToken, next }) },
+        { fallbackMessage: 'We could not sign you in with Google. Please try again.' },
+      );
+
+      if (result.error) {
+        await clearFirebaseUser(firebase);
+        setFormError(result.error.message);
+        return;
+      }
+
+      if (result.data.status === 'needs_registration') {
+        window.location.assign('/sign-up?via=google');
+        return;
+      }
+
+      await clearFirebaseUser(firebase);
+      track('login', { method: 'google' });
+      const { redirectTo } = result.data;
+      window.location.assign(redirectTo && isSafeRedirectPath(redirectTo) ? redirectTo : '/account');
+    } catch {
+      setFormError('We could not reach the server. Please check your connection and try again.');
+    } finally {
+      setGooglePending(false);
+    }
+  }
+
   return (
     <>
       <header className="mb-7">
@@ -90,6 +140,27 @@ export function SignInForm({ next }: { next?: string }) {
       </header>
 
       <FormAlert message={formError} />
+
+      {firebase ? (
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="w-full"
+            onClick={onGoogle}
+            disabled={pending || googlePending}
+          >
+            <GoogleGlyph className="size-5" />
+            {googlePending ? 'Opening Google…' : 'Continue with Google'}
+          </Button>
+          <div className="my-6 flex items-center gap-3 text-meta text-ink-400" aria-hidden="true">
+            <span className="h-px flex-1 bg-border-subtle" />
+            or sign in with email
+            <span className="h-px flex-1 bg-border-subtle" />
+          </div>
+        </>
+      ) : null}
 
       <form method="post" onSubmit={onSubmit} noValidate className="space-y-5">
         <Field label="Email address" error={fieldErrors.email?.[0]} required>
@@ -127,7 +198,7 @@ export function SignInForm({ next }: { next?: string }) {
 
         <FormCheckbox name="rememberMe" label="Remember me on this device" />
 
-        <Button type="submit" size="lg" className="mt-2 w-full" disabled={pending}>
+        <Button type="submit" size="lg" className="mt-2 w-full" disabled={pending || googlePending}>
           {pending ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>

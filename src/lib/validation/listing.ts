@@ -60,6 +60,11 @@ export const exploreQuerySchema = z
       .toUpperCase()
       .pipe(z.enum(['UPCOMING', 'LIVE', 'ENDED']))
       .optional(),
+    /**
+     * `all`: the visitor chose "anywhere in India". Without it, a page with no city or
+     * state is given the visitor's own location (`resolveDefaultLocation`).
+     */
+    loc: z.literal('all').optional(),
     /** Marketing shortcuts surfaced as filter pills. */
     tag: z.enum(['popular', 'car-auction']).optional(),
     sort: z.enum(['newest', 'featured', 'price_asc', 'price_desc', 'soonest']).default('newest'),
@@ -89,3 +94,26 @@ export const listingQuestionSchema = z.object({
 });
 
 export type ListingQuestionInput = z.infer<typeof listingQuestionSchema>;
+
+/**
+ * Query for `GET /api/locations/nearby`. Coordinates are optional and travel together:
+ * without them the server falls back to the network's guess. The browser rounds them to
+ * two decimals (about a kilometre) before sending, and nothing narrower is needed to pick
+ * a city, so anything finer is rounded again here rather than trusted.
+ */
+export const nearbyQuerySchema = z
+  .object({
+    lat: z.coerce.number().min(-90).max(90).optional(),
+    lng: z.coerce.number().min(-180).max(180).optional(),
+  })
+  .refine((value) => (value.lat === undefined) === (value.lng === undefined), {
+    message: 'Send both lat and lng, or neither.',
+    path: ['lat'],
+  })
+  .transform((value) =>
+    value.lat === undefined || value.lng === undefined
+      ? { lat: undefined, lng: undefined }
+      : { lat: Math.round(value.lat * 100) / 100, lng: Math.round(value.lng * 100) / 100 },
+  );
+
+export type NearbyQuery = z.infer<typeof nearbyQuerySchema>;

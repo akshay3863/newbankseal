@@ -98,7 +98,7 @@ async function runAfterTasks() {
 }
 
 const signUp = (email: string) =>
-  call(routes.signUp.POST, 'POST', { fullName: 'Test User', email, phone: '', password: PASSWORD, confirmPassword: PASSWORD, acceptTerms: true });
+  call(routes.signUp.POST, 'POST', { fullName: 'Test User', email, phone: '9876543210', city: 'Pune', state: 'Maharashtra', password: PASSWORD, confirmPassword: PASSWORD, acceptTerms: true });
 const signIn = (email: string, password = PASSWORD) => call(routes.signIn.POST, 'POST', { email, password });
 
 /** The token in the newest email, read from the link's fragment as the page reads it. */

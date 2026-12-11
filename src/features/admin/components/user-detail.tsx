@@ -30,14 +30,17 @@ export function UserDetail({ user }: { user: AdminUserDetail }) {
               <a href={`tel:${phone}`} className="text-brand-600 hover:underline">
                 {phone}
               </a>
-              {user.phone ? (
-                user.phoneVerified ? null : <span className="ml-1 text-meta text-ink-500">(not verified)</span>
-              ) : (
-                <span className="ml-1 text-meta text-ink-500">(from an enquiry)</span>
-              )}
+              {user.phone ? null : <span className="ml-1 text-meta text-ink-500">(from an enquiry)</span>}
             </>
           ) : (
             <span className="text-ink-500">Not provided</span>
+          )}
+        </Fact>
+        <Fact label="Location">
+          {user.city || user.state ? (
+            [user.city, user.state].filter(Boolean).join(', ')
+          ) : (
+            <span className="text-ink-500">Not given</span>
           )}
         </Fact>
         <Fact label="Cities of interest">

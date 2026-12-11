@@ -4,6 +4,7 @@ import { Search } from 'lucide-react';
 import { Container } from '@/components/ui/container';
 import type { CategoryFacet } from '@/domain/listing';
 import { CategorySelect } from './category-select';
+import { LocalCityActions, LocalCityHeadline } from './local-city';
 
 /**
  * Hero backdrop — the design's own photograph, served from `/public`.
@@ -30,6 +31,9 @@ const POPULAR_SEARCHES = [
  * scrim instead — dimming the whole photo (the earlier approach) flattened the image
  * the design relies on, while the horizontal gradient keeps the right-hand side
  * vivid exactly where there is no text over it.
+ *
+ * The first headline line and the "View Listings" link name the visitor's city; they
+ * read it from `LocalCityProvider`, which the page must place around this panel.
  *
  * The search is a plain `GET` form pointed at /explore: it works with JavaScript
  * disabled, produces a shareable URL, and needs no CSRF token because it cannot
@@ -60,13 +64,15 @@ export function HeroSearch({ categories }: { categories: CategoryFacet[] }) {
 
         <div className="relative px-card py-section sm:px-8 lg:px-12 lg:pt-16 lg:pb-8">
           <h1 className="font-display text-hero font-extrabold text-white">
-            <span className="block text-brand-500">Surat&apos;s bank</span>
+            <span className="block text-brand-500">
+              <LocalCityHeadline fallback="Your city's bank" />
+            </span>
             Auction Marketplace
           </h1>
 
           <p className="mt-4 max-w-lg text-body leading-relaxed text-white/80">
             Verified bank-seized and SARFAESI auction properties. Reserve prices, EMD details, auction dates updated
-            daily.
+            daily. <LocalCityActions />
           </p>
 
           <div className="mt-block rounded-panel bg-white p-3 shadow-float sm:p-6">

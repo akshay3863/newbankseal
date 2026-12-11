@@ -5,6 +5,9 @@ test('a new user saves a property and sets up alerts', async ({ page }) => {
   await open(page, '/sign-up');
   await page.getByLabel('Full name').fill('Asha Rao');
   await page.getByLabel('Email address').fill(`asha${Date.now()}@demo.example`);
+  await page.getByLabel('Mobile number').fill('9876543210');
+  await choose(page, 'State', 'Maharashtra');
+  await page.getByLabel('City').fill('Pune');
   await page.locator('input[name=password]').fill(DEMO_PASSWORD);
   await page.locator('input[name=confirmPassword]').fill(DEMO_PASSWORD);
   await page.locator('input[name=acceptTerms]').check();
@@ -63,7 +66,7 @@ test('explore filters are in the URL and survive Back', async ({ page }) => {
   await page.getByText('Price and auction status').click();
   await page.getByLabel('Maximum reserve price').fill('3000000');
   await choose(page, 'Filter by bank', 'Canara Bank');
-  await page.getByRole('button', { name: 'Search Result' }).click();
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page).toHaveURL(/maxReserveInr=3000000/);
   await expect(page).toHaveURL(/bank=canara-bank/);
   const filtered = await page.getByRole('heading', { level: 1 }).textContent();

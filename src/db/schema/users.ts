@@ -39,6 +39,14 @@ export const users = pgTable(
     phone: varchar('phone', { length: 20 }),
     phoneVerifiedAt: timestamp('phone_verified_at', { withTimezone: true }),
 
+    /**
+     * Where the user is based, asked for at sign-up so listings near them can come first.
+     * Free text for the city — the catalog only has cities that have had auctions — and
+     * one of `INDIAN_STATES` for the state, checked by the sign-up schema.
+     */
+    city: varchar('city', { length: 80 }),
+    state: varchar('state', { length: 80 }),
+
     role: userRoleEnum('role').notNull().default('buyer'),
     status: userStatusEnum('status').notNull().default('pending_verification'),
 

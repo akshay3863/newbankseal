@@ -20,7 +20,8 @@ import { buildExploreHref } from '../lib/href';
  */
 
 const SORTS: ReadonlyArray<{ value: NonNullable<ExploreQuery['sort']>; label: string }> = [
-  { value: 'newest', label: 'Default' },
+  // The default: the newest listings first.
+  { value: 'newest', label: 'Latest' },
   { value: 'featured', label: 'Featured' },
   { value: 'soonest', label: 'Auction date' },
   { value: 'price_asc', label: 'Price: low to high' },
@@ -49,7 +50,8 @@ export function SortSelect({ query }: { query: ExploreQuery }) {
         className="h-control w-auto gap-3 rounded-lg border-border-subtle px-4 text-meta font-medium text-ink-800 data-[pending]:opacity-60"
       >
         <span className="whitespace-nowrap">
-          Sort by : <SelectValue />
+          {/* The label is given, not left to Radix, which fills it in only after hydration. */}
+          Sort by : <SelectValue>{SORTS.find((sort) => sort.value === (query.sort ?? 'newest'))?.label}</SelectValue>
         </span>
       </SelectTrigger>
 

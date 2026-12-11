@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { INDIAN_STATES } from '@/domain/listing';
 
 /**
  * Input contracts for authentication.
@@ -55,17 +56,47 @@ export function passwordContainsEmail(password: string, email: string): boolean 
   return localPart.length >= 4 && password.toLowerCase().includes(localPart);
 }
 
+/** `9876543210` or `+919876543210` as `+919876543210`: the form Firebase reports a number in. */
+export function toE164India(phone: string): string {
+  return phone.startsWith('+91') ? phone : `+91${phone}`;
+}
+
+export const stateSchema = z.enum(INDIAN_STATES, { error: 'Choose your state' });
+
+export const citySchema = z
+  .string()
+  .trim()
+  .min(2, 'Enter your city')
+  .max(80, 'City name is too long')
+  .regex(/^[\p{L}\p{M}][\p{L}\p{M}\s'.()-]*$/u, 'Use letters and spaces only');
+
+/**
+ * The ID token Firebase gives the browser once a Google sign-in completes. Only its shape
+ * is checked here; `firebase-token.ts` verifies it.
+ */
+const firebaseTokenSchema = z.string().trim().min(100).max(4096).regex(/^[\w-]+\.[\w-]+\.[\w-]+$/);
+
+/**
+ * What every new account gives, however it signs in: a name, a mobile number and where
+ * they are. The number is not verified (no SMS code is sent), so it is stored as given.
+ */
+const profileFields = {
+  fullName: fullNameSchema,
+  phone: phoneSchema.transform(toE164India),
+  city: citySchema,
+  state: stateSchema,
+  acceptTerms: z.literal(true, {
+    error: 'You must accept the terms to continue',
+  }),
+  marketingOptIn: z.boolean().optional().default(false),
+};
+
 export const signUpSchema = z
   .object({
-    fullName: fullNameSchema,
+    ...profileFields,
     email: emailSchema,
-    phone: phoneSchema.optional().or(z.literal('')),
     password: passwordSchema,
     confirmPassword: z.string(),
-    acceptTerms: z.literal(true, {
-      error: 'You must accept the terms to continue',
-    }),
-    marketingOptIn: z.boolean().optional().default(false),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Passwords do not match',
@@ -75,6 +106,25 @@ export const signUpSchema = z
     message: PASSWORD_CONTAINS_EMAIL,
     path: ['password'],
   });
+
+/**
+ * Finishing sign-up after "Continue with Google" found no account. The email and its
+ * proof come from `googleToken`, never from a field the browser could edit, and there is
+ * no password: the account signs in with Google, or sets one through "Forgot password".
+ */
+export const googleSignUpSchema = z.object({ ...profileFields, googleToken: firebaseTokenSchema }).strict();
+
+/** "Continue with Google" on the sign-in page. */
+export const googleSignInSchema = z
+  .object({
+    idToken: firebaseTokenSchema,
+    next: z
+      .string()
+      .max(512)
+      .optional()
+      .transform((value) => (value && isSafeRedirectPath(value) ? value : undefined)),
+  })
+  .strict();
 
 export const signInSchema = z.object({
   email: emailSchema,
@@ -136,6 +186,8 @@ export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type SignUpInput = z.infer<typeof signUpSchema>;
+export type GoogleSignUpInput = z.infer<typeof googleSignUpSchema>;
+export type GoogleSignInInput = z.infer<typeof googleSignInSchema>;
 export type SignInInput = z.infer<typeof signInSchema>;
 
 // Browse and listing-assistant schemas live in `./listing.ts`: this file belongs to the

@@ -99,6 +99,8 @@ export async function findAdminUserDetail(id: string, now = new Date()): Promise
       phone: users.phone,
       phoneVerifiedAt: users.phoneVerifiedAt,
       marketingOptIn: users.marketingOptIn,
+      city: users.city,
+      state: users.state,
     })
     .from(users)
     .where(and(eq(users.id, id), isNull(users.deletedAt), CUSTOMERS_ONLY))
@@ -169,6 +171,8 @@ export async function findAdminUserDetail(id: string, now = new Date()): Promise
     locked: row.lockedUntil !== null && row.lockedUntil > now,
     createdAt: row.createdAt.toISOString(),
     lastLoginAt: row.lastLoginAt?.toISOString() ?? null,
+    city: row.city,
+    state: row.state,
     phone: row.phone,
     phoneVerified: row.phoneVerifiedAt !== null,
     enquiryPhone: row.phone ? null : (enquired.find((item) => item.phone)?.phone ?? null),

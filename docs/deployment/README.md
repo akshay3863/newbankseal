@@ -20,6 +20,7 @@ Hosted on Vercel, with Neon for the database, Cloudinary for images and Amazon S
       backs them.
 - [ ] Email: see below. Until it works, nobody can reset a password.
 - [ ] Submit `/sitemap.xml` in Google Search Console.
+- [ ] Firebase: enable Google sign-in and authorise the domain (see below). Without it there is no Google button.
 
 ## Environment variables
 
@@ -36,11 +37,27 @@ Hosted on Vercel, with Neon for the database, Cloudinary for images and Amazon S
 | `CLOUDINARY_URL` | uploading listing images | admins see "uploads are not set up" |
 | `GOOGLE_SITE_VERIFICATION`, `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Search Console, Analytics | both stay off |
 | `GA_PROPERTY_ID`, `GA_SERVICE_ACCOUNT_EMAIL`, `GA_SERVICE_ACCOUNT_PRIVATE_KEY` | `/admin/analytics` | the page shows setup steps |
+| `NEXT_PUBLIC_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_APP_ID` | Google sign-in | no Google button |
 
 Give Preview deployments their own database and their own Cloudinary account, and `EMAIL_PROVIDER=console`. The
 daily cleanup deletes Cloudinary files its database does not know about.
 
 Images and PDFs in articles and jobs, and applicants' CVs, are kept in the database (4 MB each), not in Cloudinary.
+
+Production's GA4 stream is `G-TERNB7RVC8` (stream 16527128087). The local one, `G-H0S0ZZWG07`, stays in
+`.env.local` so testing never lands in the live reports.
+
+## Sign-in with Google
+
+It goes through Firebase project `banksealproperty-3863`. The browser gets an ID token from Firebase; the server
+verifies it against Google's public keys (`src/server/auth/firebase-token.ts`), so no service account is needed.
+The four `NEXT_PUBLIC_FIREBASE_*` values are the web app's public config, not secrets.
+
+1. Firebase console → Authentication → Sign-in method: enable **Google**.
+2. Authentication → Settings → Authorised domains: add `banksealproperty.com` and `www.banksealproperty.com`
+   (`localhost` is there by default).
+3. Google sign-in only signs in. Someone with no account is taken to finish sign-up, which still asks for a mobile
+   number, a city and a state. Mobile numbers are not verified: no SMS is sent. Accounts with admin access cannot use Google: they sign in with their password.
 
 ## Analytics
 

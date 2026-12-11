@@ -64,11 +64,13 @@ export interface AdminUserEnquiryRef extends AdminUserListingRef {
  * and the user's activity answer "who is interested in what" for follow-up, which the list
  * should not expose in bulk. Still no password data and no session data.
  *
- * There is no city on the account itself. `cities` is derived from what the user saved,
- * enquired about and searched for, most frequent first, so it says where they are looking
- * rather than where they live.
+ * `city` and `state` are where the user says they are, asked at sign-up (null for older
+ * accounts). `cities` is derived from what they saved, enquired about and searched for,
+ * most frequent first: where they are looking, which need not be where they live.
  */
 export interface AdminUserDetail extends AdminUserRow {
+  city: string | null;
+  state: string | null;
   phone: string | null;
   phoneVerified: boolean;
   /** The latest phone typed into an enquiry, when the account has none of its own. */

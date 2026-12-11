@@ -248,6 +248,7 @@ UI wiring, SEO and Admin start against those.
 | GET | `/api/listings` (query: `ListingFilters`, paginated) | public, `search` limit | Data |
 | GET | `/api/listings/[slug]` (404 unless PUBLISHED) | public | Data |
 | GET | `/api/banks`, `/api/locations` | public | Data |
+| GET | `/api/locations/nearby` (query: optional `lat`, `lng`; else the IP's city) | public, `api` limit, `no-store` | Data |
 | POST | `/api/auth/verify-email`, `/api/auth/forgot-password`, `/api/auth/reset-password` | public + CSRF, `emailVerification` / `passwordReset` limits | Auth |
 | GET, POST · DELETE | `/api/me/saved-listings` · `/api/me/saved-listings/[listingId]` | `watchlist:manage`, `accountWrite` | Data |
 | GET, POST · PATCH, DELETE | `/api/me/saved-searches` · `/api/me/saved-searches/[id]` | `saved_search:manage`, `accountWrite` | Data |

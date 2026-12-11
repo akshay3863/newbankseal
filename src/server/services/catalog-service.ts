@@ -41,6 +41,12 @@ export async function getSearchOptions(): Promise<SearchOptions> {
   return { cities: locations.cities.map(option), banks: banks.map(option), categories: categories.map(option) };
 }
 
+/** City suggestions for sign-up's location fields: every catalog city, with its state. */
+export async function getSignUpCities(): Promise<Array<{ name: string; state: string }>> {
+  const { cities } = await findLocationIndex();
+  return cities.map(({ name, state }) => ({ name, state }));
+}
+
 export interface InventoryPageData {
   results: ListingSearchResult;
   facts: InventoryFacts;

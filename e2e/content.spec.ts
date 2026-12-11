@@ -73,6 +73,9 @@ test('a person applies for a job, and the admin answers', async ({ page, browser
   await open(applicant, '/sign-up');
   await applicant.getByLabel('Full name').fill(name);
   await applicant.getByLabel('Email address').fill(`ravi${Date.now()}@demo.example`);
+  await applicant.getByLabel('Mobile number').fill('9876543210');
+  await choose(applicant, 'State', 'Maharashtra');
+  await applicant.getByLabel('City').fill('Pune');
   await applicant.locator('input[name=password]').fill(DEMO_PASSWORD);
   await applicant.locator('input[name=confirmPassword]').fill(DEMO_PASSWORD);
   await applicant.locator('input[name=acceptTerms]').check();

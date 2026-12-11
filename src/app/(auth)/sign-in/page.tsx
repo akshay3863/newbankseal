@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { SignInForm } from '@/features/auth/components/sign-in-form';
+import { firebaseWebConfig } from '@/lib/env';
 import { isSafeRedirectPath } from '@/lib/validation/auth';
 import { getCurrentSession } from '@/server/auth/current-user';
 
@@ -26,5 +27,5 @@ export default async function SignInPage({
   // form as a live off-site URL.
   const next = rawNext && isSafeRedirectPath(rawNext) ? rawNext : undefined;
 
-  return <SignInForm next={next} />;
+  return <SignInForm next={next} firebase={firebaseWebConfig()} />;
 }

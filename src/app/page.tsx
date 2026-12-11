@@ -4,6 +4,7 @@ import { CategorySection } from '@/features/home/components/category-section';
 import { HeroSearch } from '@/features/home/components/hero-search';
 import { InviteSection } from '@/features/home/components/invite-section';
 import { ListingRail } from '@/features/home/components/listing-rail';
+import { LocalCityProvider, LocalLatestRail } from '@/features/home/components/local-city';
 import { LocalityListingRail } from '@/features/home/components/locality-listing-rail';
 import { NewsRail } from '@/features/home/components/news-rail';
 import { TopCities } from '@/features/home/components/top-cities';
@@ -12,6 +13,7 @@ import { clientEnv } from '@/lib/env';
 import { JsonLd } from '@/lib/seo/structured-data';
 import { siteConfig } from '@/lib/site-config';
 import { getHomepageData, getSiteFigures } from '@/server/services/home-service';
+import { getDefaultLocalListings } from '@/server/services/local-listings-service';
 
 export const metadata: Metadata = {
   title: `${siteConfig.name} — Bank Auction Marketplace`,
@@ -33,7 +35,13 @@ export const metadata: Metadata = {
 export const revalidate = 300;
 
 export default async function HomePage() {
-  const [data, figures] = await Promise.all([getHomepageData(), getSiteFigures()]);
+  // The default city is rendered here and swapped in the browser once its city is known,
+  // so the page stays the same for everyone and can keep being served from cache.
+  const [data, figures, localListings] = await Promise.all([
+    getHomepageData(),
+    getSiteFigures(),
+    getDefaultLocalListings(),
+  ]);
 
   const tabs: TabPanel[] = [
     {
@@ -88,7 +96,10 @@ export default async function HomePage() {
           logo: `${clientEnv.NEXT_PUBLIC_APP_URL}/icon.png`,
         }}
       />
-      <HeroSearch categories={data.categories} />
+      <LocalCityProvider initial={localListings}>
+        <HeroSearch categories={data.categories} />
+        <LocalLatestRail />
+      </LocalCityProvider>
 
       <AuctionTabs tabs={tabs} />
 
