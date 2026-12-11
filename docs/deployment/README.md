@@ -36,7 +36,7 @@ Hosted on Vercel, with Neon for the database, Cloudinary for images and Amazon S
 | `CRON_SECRET` | reminders, new-listing emails, cleanup | the daily jobs are refused |
 | `CLOUDINARY_URL` | uploading listing images | admins see "uploads are not set up" |
 | `GOOGLE_SITE_VERIFICATION`, `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Search Console, Analytics | both stay off |
-| `GA_PROPERTY_ID`, `GA_SERVICE_ACCOUNT_EMAIL`, `GA_SERVICE_ACCOUNT_PRIVATE_KEY` | `/admin/analytics` | the page shows setup steps |
+| `GA_SERVICE_ACCOUNT_EMAIL`, `GA_SERVICE_ACCOUNT_PRIVATE_KEY` (and optionally `GA_PROPERTY_ID`) | `/admin/analytics` | the page shows setup steps |
 | `NEXT_PUBLIC_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_APP_ID` | Google sign-in | no Google button |
 
 Give Preview deployments their own database and their own Cloudinary account, and `EMAIL_PROVIDER=console`. The
@@ -79,9 +79,12 @@ email or search text; a listing is named by its public slug.
    | `element_label` | Event | buttons and links clicked |
    | `visitor_type` | User | signed-in members against guests |
 
-3. In Google Cloud, enable the Google Analytics Data API, create a service account and a JSON key for it.
+3. In Google Cloud, enable the Google Analytics Data API **and the Google Analytics Admin API**, create a service
+   account and a JSON key for it.
 4. In GA, Admin → Property access management, add the service account's email with the Viewer role.
-5. Set `GA_PROPERTY_ID`, `GA_SERVICE_ACCOUNT_EMAIL` and `GA_SERVICE_ACCOUNT_PRIVATE_KEY`, and open `/admin/analytics`.
+5. Set `GA_SERVICE_ACCOUNT_EMAIL` and `GA_SERVICE_ACCOUNT_PRIVATE_KEY`, and open `/admin/analytics`. The property is
+   found from `NEXT_PUBLIC_GA_MEASUREMENT_ID`, so each environment reads its own (local `G-H0S0ZZWG07`, live
+   `G-TERNB7RVC8`). `GA_PROPERTY_ID` (the numeric id, never the `G-…` one) is only needed to read a different property.
 
 The events the site sends are listed in `src/lib/analytics.ts`. To report a new click from server-rendered markup, add
 `data-track="<event>"` and `data-track-<param>="…"`; the event and parameter must both be in that file's lists.

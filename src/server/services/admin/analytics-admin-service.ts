@@ -17,7 +17,9 @@ import {
 import { getAnalyticsDataConfig, type AnalyticsDataConfig } from '@/lib/env';
 import { logger } from '@/lib/logger';
 import {
+  PropertyLookupError,
   ReportDefinitionError,
+  resolvePropertyId,
   runRealtimeReport,
   runReport,
   type ReportRequest,
@@ -56,6 +58,15 @@ export async function getAnalyticsOverview(session: SessionContext | null, range
 
   const cached = cache.get(range);
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) return { configured: true, report: cached.report };
+
+  // Found once, before the dozen reports: if it fails, every one of them would, and the
+  // admin needs the one reason rather than a page of "unavailable".
+  try {
+    await resolvePropertyId(config);
+  } catch (error) {
+    if (error instanceof PropertyLookupError) return { configured: false, problem: error.message };
+    throw error;
+  }
 
   const report = await fetchReport(config, range);
   cache.set(range, { at: Date.now(), report });

@@ -30,25 +30,33 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
         </nav>
       }
     >
-      {overview.configured ? <AnalyticsReportView report={overview.report} /> : <SetUp />}
+      {overview.configured ? <AnalyticsReportView report={overview.report} /> : <SetUp problem={overview.problem} />}
     </SectionPage>
   );
 }
 
-function SetUp() {
+function SetUp({ problem }: { problem?: string }) {
   return (
     <Card className="p-card text-sm text-ink-700">
       <h2 className="text-h5 font-bold text-ink-900">Connect Google Analytics</h2>
+      {problem ? (
+        <p role="alert" className="mt-3 rounded-lg bg-warning-soft p-3 text-ink-800">
+          {problem}
+        </p>
+      ) : null}
       <p className="mt-2">Visits are measured once the site has a measurement id. This page reads them back through a service account.</p>
       <ol className="mt-4 list-decimal space-y-2 pl-5">
         <li>
           Set <code>NEXT_PUBLIC_GA_MEASUREMENT_ID</code> to the GA4 web stream&apos;s <code>G-…</code> id and redeploy.
         </li>
-        <li>In Google Cloud, enable the Google Analytics Data API and create a service account with a JSON key.</li>
+        <li>
+          In Google Cloud, enable the Google Analytics Data API and the Google Analytics Admin API, and create a service
+          account with a JSON key.
+        </li>
         <li>In Google Analytics, Admin → Property access management, add the service account&apos;s email as a Viewer.</li>
         <li>
-          Set <code>GA_PROPERTY_ID</code> (the numeric property id), <code>GA_SERVICE_ACCOUNT_EMAIL</code> and{' '}
-          <code>GA_SERVICE_ACCOUNT_PRIVATE_KEY</code> from the key file.
+          Set <code>GA_SERVICE_ACCOUNT_EMAIL</code> and <code>GA_SERVICE_ACCOUNT_PRIVATE_KEY</code> from the key file. The
+          property is found from the measurement id; set <code>GA_PROPERTY_ID</code> only to read a different one.
         </li>
         <li>
           Register the custom dimensions <code>listing</code>, <code>method</code>, <code>file_kind</code> and <code>element_label</code>{' '}

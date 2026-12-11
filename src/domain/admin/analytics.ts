@@ -100,7 +100,10 @@ export interface AnalyticsReport {
   cities: Section<CountRow[]>;
 }
 
-export type AnalyticsOverview = { configured: false } | { configured: true; report: AnalyticsReport };
+export type AnalyticsOverview =
+  /** `problem`: the service account is set but could not find the property, and why. */
+  | { configured: false; problem?: string }
+  | { configured: true; report: AnalyticsReport };
 
 /** How each event the site sends reads in the admin. Unknown names fall back to their own. */
 export const EVENT_LABEL: Record<string, string> = {

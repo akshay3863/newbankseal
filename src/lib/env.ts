@@ -360,30 +360,43 @@ export function getPushConfig(): PushConfig | null {
 }
 
 export interface AnalyticsDataConfig {
-  propertyId: string;
+  /** Numeric GA4 property id, when set explicitly. Otherwise looked up from `measurementId`. */
+  propertyId: string | null;
+  /** The site's `G-…` id: which property to read when `propertyId` is not given. */
+  measurementId: string | null;
   clientEmail: string;
   privateKey: string;
 }
 
 /**
- * Credentials for reading GA4 reports, or null when they are not set up.
+ * The service account the admin analytics page reads GA4 with, or null when none is set.
  *
- * Null rather than a throw: analytics is optional, and an unconfigured property should
- * show the admin how to connect it, not an error page. A value that is present but
- * malformed is still a mistake worth failing on.
+ * `GA_PROPERTY_ID` is optional: without it the property is found from the site's own
+ * measurement id (`NEXT_PUBLIC_GA_MEASUREMENT_ID`), so each environment reads the property
+ * its visitors are sent to and nobody has to copy a second id. Set it only to read some
+ * other property.
+ *
+ * Null rather than a throw when nothing is set: analytics is optional, and the page then
+ * shows how to connect it. A value that is present but malformed is still worth failing on.
  */
 export function getAnalyticsDataConfig(): AnalyticsDataConfig | null {
   const env = getServerEnv();
-  const propertyId = env.GA_PROPERTY_ID?.trim().replace(/^properties\//, '');
+  const propertyId = env.GA_PROPERTY_ID?.trim().replace(/^properties\//, '') || null;
   const clientEmail = env.GA_SERVICE_ACCOUNT_EMAIL?.trim();
-  const privateKey = env.GA_SERVICE_ACCOUNT_PRIVATE_KEY?.trim().replace(/\\n/g, '\n');
+  const privateKey = env.GA_SERVICE_ACCOUNT_PRIVATE_KEY?.trim().replace(/^"|"$/g, '').replace(/\\n/g, '\n');
   if (!propertyId && !clientEmail && !privateKey) return null;
 
-  if (!propertyId || !/^\d+$/.test(propertyId)) {
-    throw new Error('GA_PROPERTY_ID must be the numeric GA4 property id (Admin → Property details), not the G- measurement id.');
+  if (propertyId && !/^\d+$/.test(propertyId)) {
+    throw new Error(
+      'GA_PROPERTY_ID must be the numeric GA4 property id (Admin → Property details), not the G- measurement id. Or leave it out: it is looked up from NEXT_PUBLIC_GA_MEASUREMENT_ID.',
+    );
   }
   if (!clientEmail || !privateKey || !privateKey.includes('PRIVATE KEY')) {
     throw new Error('GA_SERVICE_ACCOUNT_EMAIL and GA_SERVICE_ACCOUNT_PRIVATE_KEY must both be set, from the service account\'s JSON key.');
   }
-  return { propertyId, clientEmail, privateKey };
+  const measurementId = clientEnv.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? null;
+  if (!propertyId && !measurementId) {
+    throw new Error('Set NEXT_PUBLIC_GA_MEASUREMENT_ID (or GA_PROPERTY_ID) so the analytics page knows which property to read.');
+  }
+  return { propertyId, measurementId, clientEmail, privateKey };
 }
