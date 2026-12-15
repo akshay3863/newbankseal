@@ -15,10 +15,23 @@ import { siteConfig } from '@/lib/site-config';
 import { getHomepageData, getSiteFigures } from '@/server/services/home-service';
 import { getDefaultLocalListings } from '@/server/services/local-listings-service';
 
+/*
+ * Word for word what the previous site on this domain served, which Google ranks first
+ * for searches on the name. Changing the wording here risks that position: reword it only
+ * with Search Console's query report in hand. `absolute` keeps the layout's
+ * "· Bank Seal" template from being appended.
+ */
+const HOME_TITLE = 'banksealproperty.com — bank auction properties across India';
+const HOME_DESCRIPTION =
+  "India's dedicated marketplace for bank-seized, NPA, and SARFAESI auction properties. Reserve prices, auction dates, EMD details — verified daily.";
+
 export const metadata: Metadata = {
-  title: `${siteConfig.name} — Bank Auction Marketplace`,
-  description: siteConfig.description,
+  title: { absolute: HOME_TITLE },
+  description: HOME_DESCRIPTION,
+  keywords: ['bank auction', 'bank auction properties', 'SARFAESI auction', 'NPA property', 'bank-seized property', 'bank seal', 'banksealproperty'],
   alternates: { canonical: '/' },
+  openGraph: { title: HOME_TITLE, description: HOME_DESCRIPTION, url: '/' },
+  twitter: { title: HOME_TITLE, description: HOME_DESCRIPTION },
 };
 
 /**

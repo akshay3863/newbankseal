@@ -43,9 +43,6 @@ const serverSchema = z.object({
   SESSION_SECRET: z.string().min(32, 'SESSION_SECRET must be at least 32 characters'),
   CSRF_SECRET: z.string().min(32, 'CSRF_SECRET must be at least 32 characters'),
 
-  RATE_LIMIT_REDIS_URL: z.string().url().optional().or(z.literal('')),
-  RATE_LIMIT_REDIS_TOKEN: z.string().optional(),
-
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
 
   /*
