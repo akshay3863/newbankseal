@@ -5,6 +5,7 @@ import { AnalyticsBoundary } from '@/components/layout/analytics-boundary';
 import { SiteChrome } from '@/components/layout/site-chrome';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
+import { VercelInsights } from '@/components/layout/vercel-insights';
 import { clientEnv, googleSiteVerification } from '@/lib/env';
 import { siteConfig } from '@/lib/site-config';
 import './globals.css';
@@ -96,6 +97,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </SiteChrome>
         </SavedListingsBoundary>
         <AnalyticsBoundary />
+        <VercelInsights />
       </body>
     </html>
   );
